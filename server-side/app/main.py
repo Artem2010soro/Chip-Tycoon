@@ -38,6 +38,30 @@ async def datacenter_install(payload: dict, request: Request):
     return {"ok": True}
 
 
+@app.post("/datacenter/collect")
+async def datacenter_collect(payload: dict, request: Request):
+    """Сбор дохода с дата-центра."""
+    return {"ok": True, "amount": 0}
+
+
+@app.post("/datacenter/upgrade_power")
+async def datacenter_upgrade_power(payload: dict, request: Request):
+    """Апгрейд энергосети ЦОД."""
+    return {"ok": True}
+
+
+@app.post("/datacenter/upgrade_cooling")
+async def datacenter_upgrade_cooling(payload: dict, request: Request):
+    """Апгрейд охлаждения ЦОД."""
+    return {"ok": True}
+
+
+@app.post("/datacenter/allocation")
+async def datacenter_allocation(payload: dict, request: Request):
+    """Изменение распределения мощности Фарм/Защита/Атака."""
+    return {"ok": True}
+
+
 @app.post("/economy/collect")
 async def economy_collect(payload: dict, request: Request):
     """Сбор дохода с дата-центра."""

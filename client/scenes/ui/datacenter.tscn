@@ -18,25 +18,120 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 24
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
 
 [node name="VBox" type="VBoxContainer" parent="MarginContainer"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
-[node name="Title" type="Label" parent="MarginContainer/VBox"]
+[node name="TopBar" type="HBoxContainer" parent="MarginContainer/VBox"]
 layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BackBtn" type="Button" parent="MarginContainer/VBox/TopBar"]
+layout_mode = 2
+text = "←  Назад"
+
+[node name="Title" type="Label" parent="MarginContainer/VBox/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
 text = "🏭  Дата-центр"
 horizontal_alignment = 1
 
-[node name="Placeholder" type="Label" parent="MarginContainer/VBox"]
+[node name="SummaryLabel" type="Label" parent="MarginContainer/VBox"]
 layout_mode = 2
-text = "Управление стойками появится в M4"
-horizontal_alignment = 1
+text = "⚡ Мощность: 0.0  |  Стойки: 0/2"
 
-[node name="BackBtn" type="Button" parent="MarginContainer/VBox"]
+[node name="ThrottleLabel" type="Label" parent="MarginContainer/VBox"]
 layout_mode = 2
-text = "←  Назад"
+text = "✅ В норме"
+
+[node name="BottleneckLabel" type="Label" parent="MarginContainer/VBox"]
+layout_mode = 2
+text = "🔗 Боттлнек: —"
+
+[node name="EconomyLabel" type="Label" parent="MarginContainer/VBox"]
+layout_mode = 2
+text = "💰 Валовый: +0.0/мин\n⚡ Электричество: -0.0/мин\n📈 Чистая: +0.0/мин"
+
+[node name="CollectBtn" type="Button" parent="MarginContainer/VBox"]
+layout_mode = 2
+text = "💵 Собрать доход ЦОД: 0"
+
+[node name="InfraVBox" type="VBoxContainer" parent="MarginContainer/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="PowerLabel" type="Label" parent="MarginContainer/VBox/InfraVBox"]
+layout_mode = 2
+text = "🔌 Энергосеть: 50.0/50.0 Вт (ур. 0)"
+
+[node name="PowerUpgradeBtn" type="Button" parent="MarginContainer/VBox/InfraVBox"]
+layout_mode = 2
+text = "🔌 +25 Вт — 250"
+
+[node name="CoolingLabel" type="Label" parent="MarginContainer/VBox/InfraVBox"]
+layout_mode = 2
+text = "❄️ Охлаждение: 60.0 Вт (ур. 0)"
+
+[node name="CoolingUpgradeBtn" type="Button" parent="MarginContainer/VBox/InfraVBox"]
+layout_mode = 2
+text = "❄️ +25 Вт — 200"
+
+[node name="RacksScroll" type="ScrollContainer" parent="MarginContainer/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="RacksVBox" type="VBoxContainer" parent="MarginContainer/VBox/RacksScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="InstallLabel" type="Label" parent="MarginContainer/VBox"]
+layout_mode = 2
+text = "Установить сохранённый чертёж в стойку:"
+
+[node name="InstallOption" type="OptionButton" parent="MarginContainer/VBox"]
+layout_mode = 2
+
+[node name="InstallBtn" type="Button" parent="MarginContainer/VBox"]
+layout_mode = 2
+text = "🏭 Установить"
+
+[node name="AllocationVBox" type="VBoxContainer" parent="MarginContainer/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="FarmSpin" type="SpinBox" parent="MarginContainer/VBox/AllocationVBox"]
+layout_mode = 2
+max_value = 100.0
+value = 50.0
+suffix = "% Фарм"
+
+[node name="DefenseSpin" type="SpinBox" parent="MarginContainer/VBox/AllocationVBox"]
+layout_mode = 2
+max_value = 100.0
+value = 30.0
+suffix = "% Защита"
+
+[node name="AttackSpin" type="SpinBox" parent="MarginContainer/VBox/AllocationVBox"]
+layout_mode = 2
+max_value = 100.0
+value = 20.0
+suffix = "% Атака"
+
+[node name="AllocationSummary" type="Label" parent="MarginContainer/VBox/AllocationVBox"]
+layout_mode = 2
+text = "Распределение: Фарм 50% | Защита 30% | Атака 20%"
+
+[node name="ApplyBtn" type="Button" parent="MarginContainer/VBox/AllocationVBox"]
+layout_mode = 2
+text = "⚖️ Применить распределение"
+
+[node name="StatusLabel" type="Label" parent="MarginContainer/VBox"]
+layout_mode = 2
+text = ""
+horizontal_alignment = 1

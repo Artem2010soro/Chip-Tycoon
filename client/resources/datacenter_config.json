@@ -1,0 +1,17 @@
+{
+	"farm_income_per_power": 0.15,
+	"electricity_cost_per_watt": 0.02,
+	"base_power_limit": 50.0,
+	"base_cooling_limit": 60.0,
+	"power_upgrade_step": 25.0,
+	"cooling_upgrade_step": 25.0,
+	"power_upgrade_cost": 250,
+	"cooling_upgrade_cost": 200,
+	"upgrade_cost_growth": 1.35,
+	"allocation_cooldown": 300,
+	"bottleneck_cpu_ratio": 1.0,
+	"bottleneck_memctrl_ratio": 2.0,
+	"throttle_min_ratio": 0.3,
+	"power_saving_ratio": 0.3,
+	"offline_cap_minutes": 480
+}

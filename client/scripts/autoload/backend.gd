@@ -12,6 +12,7 @@ enum Mode { LOCAL_MOCK, REMOTE }
 var mode: Mode = Mode.LOCAL_MOCK
 
 const MarketServiceScript = preload("res://scripts/services/market_service.gd")
+const DatacenterServiceScript = preload("res://scripts/services/datacenter_service.gd")
 
 # --- Утилиты ---
 func new_request_id() -> String:
@@ -45,11 +46,41 @@ func install_chip(chip_id: String, request_id: String = "") -> Dictionary:
 	return _local_install_chip(chip_id)
 
 
-## Сбор дохода с дата-центра.
+## Сбор дохода с рынка.
 func collect_income(request_id: String = "") -> Dictionary:
 	if _is_remote():
 		return _remote_post("/economy/collect", {}, request_id)
 	return _local_collect_income()
+
+
+## Сбор дохода с дата-центра.
+func collect_dc_income(request_id: String = "") -> Dictionary:
+	if _is_remote():
+		return _remote_post("/datacenter/collect", {}, request_id)
+	return _local_collect_dc_income()
+
+
+## Апгрейд энергосети дата-центра.
+func upgrade_power(request_id: String = "") -> Dictionary:
+	if _is_remote():
+		return _remote_post("/datacenter/upgrade_power", {}, request_id)
+	return _local_upgrade_power()
+
+
+## Апгрейд охлаждения дата-центра.
+func upgrade_cooling(request_id: String = "") -> Dictionary:
+	if _is_remote():
+		return _remote_post("/datacenter/upgrade_cooling", {}, request_id)
+	return _local_upgrade_cooling()
+
+
+## Изменение распределения мощности Фарм/Защита/Атака.
+func set_allocation(farm: int, defense: int, attack: int, request_id: String = "") -> Dictionary:
+	if _is_remote():
+		return _remote_post("/datacenter/allocation", {
+			"farm": farm, "defense": defense, "attack": attack
+		}, request_id)
+	return _local_set_allocation(farm, defense, attack)
 
 
 ## Запуск исследования.
@@ -66,7 +97,7 @@ func start_battle(target_id: String, request_id: String = "") -> Dictionary:
 	return _local_start_battle(target_id)
 
 
-# --- Локальные реализации (заглушки, логика появится в M2+) ---
+# --- Локальные реализации (заглушки, логика появляется в M2+) ---
 
 func _local_validate_chip(_blueprint: Dictionary) -> Dictionary:
 	return {"ok": true, "blueprint": _blueprint}
@@ -85,6 +116,57 @@ func _local_collect_income() -> Dictionary:
 	var now := Time.get_unix_time_from_system()
 	var amount := MarketServiceScript.accumulated_income(GameState.profile, now)
 	return {"ok": true, "amount": int(amount)}
+
+
+func _local_collect_dc_income() -> Dictionary:
+	var now := Time.get_unix_time_from_system()
+	var amount := DatacenterServiceScript.accumulated_income(GameState.profile, now)
+	return {"ok": true, "amount": int(amount)}
+
+
+func _local_upgrade_power() -> Dictionary:
+	var profile = GameState.profile
+	var cost := DatacenterServiceScript.power_upgrade_cost(profile)
+	if profile.money < cost:
+		return {"ok": false, "error": "not_enough_money", "cost": cost}
+	profile.money -= cost
+	profile.power_level += 1
+	profile.power_limit += float(DatacenterServiceScript.cfg("power_upgrade_step", 25.0))
+	EventBus.money_changed.emit(profile.money)
+	EventBus.datacenter_updated.emit()
+	return {"ok": true, "cost": cost}
+
+
+func _local_upgrade_cooling() -> Dictionary:
+	var profile = GameState.profile
+	var cost := DatacenterServiceScript.cooling_upgrade_cost(profile)
+	if profile.money < cost:
+		return {"ok": false, "error": "not_enough_money", "cost": cost}
+	profile.money -= cost
+	profile.cooling_level += 1
+	profile.cooling_limit += float(DatacenterServiceScript.cfg("cooling_upgrade_step", 25.0))
+	EventBus.money_changed.emit(profile.money)
+	EventBus.datacenter_updated.emit()
+	return {"ok": true, "cost": cost}
+
+
+func _local_set_allocation(farm: int, defense: int, attack: int) -> Dictionary:
+	var profile = GameState.profile
+	var now := Time.get_unix_time_from_system()
+	var cooldown := float(DatacenterServiceScript.cfg("allocation_cooldown", 300.0))
+	if now - profile.last_allocation_change < cooldown:
+		var remaining := int(ceil(cooldown - (now - profile.last_allocation_change)))
+		return {"ok": false, "error": "cooldown", "remaining": remaining}
+	if farm < 0 or defense < 0 or attack < 0:
+		return {"ok": false, "error": "invalid_value"}
+	if farm + defense + attack <= 0:
+		return {"ok": false, "error": "empty_allocation"}
+	profile.allocation_farm = farm
+	profile.allocation_defense = defense
+	profile.allocation_attack = attack
+	profile.last_allocation_change = now
+	EventBus.power_allocation_changed.emit()
+	return {"ok": true}
 
 
 func _local_start_research(_research_id: String) -> Dictionary:
