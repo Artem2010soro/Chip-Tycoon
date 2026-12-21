@@ -11,6 +11,8 @@ enum Mode { LOCAL_MOCK, REMOTE }
 
 var mode: Mode = Mode.LOCAL_MOCK
 
+const MarketServiceScript = preload("res://scripts/services/market_service.gd")
+
 # --- Утилиты ---
 func new_request_id() -> String:
 	return str(Time.get_unix_time_from_system()) + "_" + str(randi())
@@ -71,7 +73,8 @@ func _local_validate_chip(_blueprint: Dictionary) -> Dictionary:
 
 
 func _local_publish_chip(_blueprint: Dictionary) -> Dictionary:
-	return {"ok": true, "market_slot": 0}
+	# Слот назначается на клиенте (market.gd) — здесь фиксируем контракт.
+	return {"ok": true, "market_slot": -1}
 
 
 func _local_install_chip(_chip_id: String) -> Dictionary:
@@ -79,7 +82,9 @@ func _local_install_chip(_chip_id: String) -> Dictionary:
 
 
 func _local_collect_income() -> Dictionary:
-	return {"ok": true, "amount": 0}
+	var now := Time.get_unix_time_from_system()
+	var amount := MarketServiceScript.accumulated_income(GameState.profile, now)
+	return {"ok": true, "amount": int(amount)}
 
 
 func _local_start_research(_research_id: String) -> Dictionary:

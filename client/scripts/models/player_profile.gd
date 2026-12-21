@@ -22,6 +22,10 @@ var rack_slots: int = 2
 var saved_blueprints: Dictionary = {}   # id -> ChipBlueprint
 var installed_chips: Dictionary = {}    # slot -> chip_id
 
+# --- Рынок (M3) ---
+var market_listings: Dictionary = {}    # slot(int) -> MarketListing
+var last_income_claim: float = 0.0      # unix-время последнего сбора дохода
+
 
 func set_defaults() -> void:
 	player_id = "local_player"
@@ -34,3 +38,5 @@ func set_defaults() -> void:
 	rack_slots = 2
 	saved_blueprints = {}
 	installed_chips = {}
+	market_listings = {}
+	last_income_claim = Time.get_unix_time_from_system()

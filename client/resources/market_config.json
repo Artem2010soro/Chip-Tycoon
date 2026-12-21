@@ -1,0 +1,12 @@
+{
+  "power_to_income": 0.5,
+  "peak_hours": 24,
+  "decay_hours": 72,
+  "min_income_ratio": 0.2,
+  "offline_cap_minutes": 480,
+  "global_trend": {
+    "id": "balanced",
+    "name": "Сбалансированный спрос",
+    "power_multiplier": 1.0
+  }
+}
