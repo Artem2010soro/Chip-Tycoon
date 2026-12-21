@@ -105,27 +105,42 @@ text = "🏭 Установить"
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="FarmSpin" type="SpinBox" parent="MarginContainer/VBox/AllocationVBox"]
+[node name="FarmLabel" type="Label" parent="MarginContainer/VBox/AllocationVBox"]
 layout_mode = 2
+text = "🌾 Фарм: 50%"
+
+[node name="FarmSlider" type="HSlider" parent="MarginContainer/VBox/AllocationVBox"]
+layout_mode = 2
+size_flags_horizontal = 3
 max_value = 100.0
 value = 50.0
-suffix = "% Фарм"
+step = 1.0
 
-[node name="DefenseSpin" type="SpinBox" parent="MarginContainer/VBox/AllocationVBox"]
+[node name="DefenseLabel" type="Label" parent="MarginContainer/VBox/AllocationVBox"]
 layout_mode = 2
+text = "🛡️ Защита: 30%"
+
+[node name="DefenseSlider" type="HSlider" parent="MarginContainer/VBox/AllocationVBox"]
+layout_mode = 2
+size_flags_horizontal = 3
 max_value = 100.0
 value = 30.0
-suffix = "% Защита"
+step = 1.0
 
-[node name="AttackSpin" type="SpinBox" parent="MarginContainer/VBox/AllocationVBox"]
+[node name="AttackLabel" type="Label" parent="MarginContainer/VBox/AllocationVBox"]
 layout_mode = 2
+text = "⚔️ Атака: 20%"
+
+[node name="AttackSlider" type="HSlider" parent="MarginContainer/VBox/AllocationVBox"]
+layout_mode = 2
+size_flags_horizontal = 3
 max_value = 100.0
 value = 20.0
-suffix = "% Атака"
+step = 1.0
 
 [node name="AllocationSummary" type="Label" parent="MarginContainer/VBox/AllocationVBox"]
 layout_mode = 2
-text = "Распределение: Фарм 50% | Защита 30% | Атака 20%"
+text = "Сумма: 100%"
 
 [node name="ApplyBtn" type="Button" parent="MarginContainer/VBox/AllocationVBox"]
 layout_mode = 2

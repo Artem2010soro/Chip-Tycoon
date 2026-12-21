@@ -17,6 +17,7 @@ const SECTIONS := {
 
 func _ready() -> void:
 	get_tree().root.theme = ThemeScript.new()
+	SceneManager.clear_stack("res://scenes/ui/main_menu.tscn")
 	_build_buttons()
 
 

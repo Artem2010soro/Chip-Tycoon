@@ -2,9 +2,21 @@ extends Control
 ## Дата-центр (M4): стойки со слотами, установка сохранённых чертежей,
 ## лимиты энергосети/охлаждения, системный троттлинг, боттлнек GPU/TPU
 ## от CPU и контроллеров памяти, распределение мощности и экономика.
+##
+## Распределение мощности: три взаимозависимых ползунка HSlicer.
+## Сумма всегда = 100. При изменении одного, остальные пересчитываются
+## пропорционально. Кнопка "Применить" проверяет, изменились ли значения.
 
 const DatacenterServiceScript = preload("res://scripts/services/datacenter_service.gd")
 const ChipValidatorScript = preload("res://scripts/services/chip_validator.gd")
+
+# Предыдущие значения распределения (для проверки изменений)
+var _prev_allocation_farm: int = -1
+var _prev_allocation_defense: int = -1
+var _prev_allocation_attack: int = -1
+
+# Флаг для подавления рекурсии при обновлении ползунков
+var _updating_sliders: bool = false
 
 
 func _ready() -> void:
@@ -16,6 +28,12 @@ func _ready() -> void:
 	$MarginContainer/VBox/InfraVBox/CoolingUpgradeBtn.pressed.connect(_on_upgrade_cooling)
 	$MarginContainer/VBox/InstallBtn.pressed.connect(_on_install)
 	$MarginContainer/VBox/AllocationVBox/ApplyBtn.pressed.connect(_on_apply_allocation)
+
+	# Подключаем сигналы ползунков
+	$MarginContainer/VBox/AllocationVBox/FarmSlider.value_changed.connect(_on_farm_slider_changed)
+	$MarginContainer/VBox/AllocationVBox/DefenseSlider.value_changed.connect(_on_defense_slider_changed)
+	$MarginContainer/VBox/AllocationVBox/AttackSlider.value_changed.connect(_on_attack_slider_changed)
+
 	_refresh()
 
 
@@ -167,15 +185,124 @@ func _refresh_install_option(profile: PlayerProfile) -> void:
 
 
 func _refresh_allocation(profile: PlayerProfile) -> void:
-	$MarginContainer/VBox/AllocationVBox/FarmSpin.value = profile.allocation_farm
-	$MarginContainer/VBox/AllocationVBox/DefenseSpin.value = profile.allocation_defense
-	$MarginContainer/VBox/AllocationVBox/AttackSpin.value = profile.allocation_attack
-	var alloc := DatacenterServiceScript.allocation(profile)
+	# Обновляем ползунки из профиля без вызова сигналов изменения
+	_updating_sliders = true
+	$MarginContainer/VBox/AllocationVBox/FarmSlider.value = profile.allocation_farm
+	$MarginContainer/VBox/AllocationVBox/DefenseSlider.value = profile.allocation_defense
+	$MarginContainer/VBox/AllocationVBox/AttackSlider.value = profile.allocation_attack
+	_updating_sliders = false
+
+	# Обновляем текстовые метки ползунков
+	$MarginContainer/VBox/AllocationVBox/FarmLabel.text = "🌾 Фарм: %d%%" % profile.allocation_farm
+	$MarginContainer/VBox/AllocationVBox/DefenseLabel.text = "🛡️ Защита: %d%%" % profile.allocation_defense
+	$MarginContainer/VBox/AllocationVBox/AttackLabel.text = "⚔️ Атака: %d%%" % profile.allocation_attack
+
+	# Обновляем сумму
+	var total := profile.allocation_farm + profile.allocation_defense + profile.allocation_attack
 	$MarginContainer/VBox/AllocationVBox/AllocationSummary.text = (
-		"Распределение: Фарм %.0f%% | Защита %.0f%% | Атака %.0f%%" % [
-			float(alloc["farm"]), float(alloc["defense"]), float(alloc["attack"])
-		]
+		"Сумма: %d%% (должно быть 100%%)" % total
 	)
+
+	# Запоминаем для проверки изменений
+	_prev_allocation_farm = profile.allocation_farm
+	_prev_allocation_defense = profile.allocation_defense
+	_prev_allocation_attack = profile.allocation_attack
+
+
+# --- Взаимозависимые ползунки ---
+
+func _on_farm_slider_changed(value: float) -> void:
+	if _updating_sliders:
+		return
+	_updating_sliders = true
+
+	var new_farm := int(value)
+	var old_farm := int($MarginContainer/VBox/AllocationVBox/DefenseSlider.value) + int($MarginContainer/VBox/AllocationVBox/AttackSlider.value)
+	var defense := int($MarginContainer/VBox/AllocationVBox/DefenseSlider.value)
+	var attack := int($MarginContainer/VBox/AllocationVBox/AttackSlider.value)
+
+	# Вычисляем, сколько остаётся на защиту и атаку
+	var remaining := 100 - new_farm
+	if remaining < 0:
+		remaining = 0
+
+	# Распределяем остаток пропорционально
+	if defense + attack > 0:
+		var ratio := float(defense) / float(defense + attack)
+		var new_defense := int(round(remaining * ratio))
+		var new_attack := remaining - new_defense
+		$MarginContainer/VBox/AllocationVBox/DefenseSlider.value = new_defense
+		$MarginContainer/VBox/AllocationVBox/AttackSlider.value = new_attack
+	else:
+		$MarginContainer/VBox/AllocationVBox/DefenseSlider.value = remaining
+		$MarginContainer/VBox/AllocationVBox/AttackSlider.value = 0
+
+	_updating_sliders = false
+	_update_allocation_labels()
+
+
+func _on_defense_slider_changed(value: float) -> void:
+	if _updating_sliders:
+		return
+	_updating_sliders = true
+
+	var new_defense := int(value)
+	var farm := int($MarginContainer/VBox/AllocationVBox/FarmSlider.value)
+	var attack := int($MarginContainer/VBox/AllocationVBox/AttackSlider.value)
+
+	var remaining := 100 - new_defense
+	if remaining < 0:
+		remaining = 0
+
+	# Распределяем остаток между фармом и атакой пропорционально
+	if farm + attack > 0:
+		var ratio := float(farm) / float(farm + attack)
+		var new_farm := int(round(remaining * ratio))
+		var new_attack := remaining - new_farm
+		$MarginContainer/VBox/AllocationVBox/FarmSlider.value = new_farm
+		$MarginContainer/VBox/AllocationVBox/AttackSlider.value = new_attack
+	else:
+		$MarginContainer/VBox/AllocationVBox/FarmSlider.value = remaining
+		$MarginContainer/VBox/AllocationVBox/AttackSlider.value = 0
+
+	_updating_sliders = false
+	_update_allocation_labels()
+
+
+func _on_attack_slider_changed(value: float) -> void:
+	if _updating_sliders:
+		return
+	_updating_sliders = true
+
+	var new_attack := int(value)
+	var farm := int($MarginContainer/VBox/AllocationVBox/FarmSlider.value)
+	var defense := int($MarginContainer/VBox/AllocationVBox/DefenseSlider.value)
+
+	var remaining := 100 - new_attack
+	if remaining < 0:
+		remaining = 0
+
+	# Распределяем остаток между фармом и защитой пропорционально
+	if farm + defense > 0:
+		var ratio := float(farm) / float(farm + defense)
+		var new_farm := int(round(remaining * ratio))
+		var new_defense := remaining - new_farm
+		$MarginContainer/VBox/AllocationVBox/FarmSlider.value = new_farm
+		$MarginContainer/VBox/AllocationVBox/DefenseSlider.value = new_defense
+	else:
+		$MarginContainer/VBox/AllocationVBox/FarmSlider.value = remaining
+		$MarginContainer/VBox/AllocationVBox/DefenseSlider.value = 0
+
+	_updating_sliders = false
+	_update_allocation_labels()
+
+
+func _update_allocation_labels() -> void:
+	$MarginContainer/VBox/AllocationVBox/FarmLabel.text = "🌾 Фарм: %d%%" % int($MarginContainer/VBox/AllocationVBox/FarmSlider.value)
+	$MarginContainer/VBox/AllocationVBox/DefenseLabel.text = "🛡️ Защита: %d%%" % int($MarginContainer/VBox/AllocationVBox/DefenseSlider.value)
+	$MarginContainer/VBox/AllocationVBox/AttackLabel.text = "⚔️ Атака: %d%%" % int($MarginContainer/VBox/AllocationVBox/AttackSlider.value)
+	var total := int($MarginContainer/VBox/AllocationVBox/FarmSlider.value) + int($MarginContainer/VBox/AllocationVBox/DefenseSlider.value) + int($MarginContainer/VBox/AllocationVBox/AttackSlider.value)
+	$MarginContainer/VBox/AllocationVBox/AllocationSummary.text = "Сумма: %d%%" % total
 
 
 func _is_installed(profile: PlayerProfile, blueprint_id: String) -> bool:
@@ -256,12 +383,21 @@ func _on_upgrade_cooling() -> void:
 
 
 func _on_apply_allocation() -> void:
-	var farm: int = int($MarginContainer/VBox/AllocationVBox/FarmSpin.value)
-	var defense: int = int($MarginContainer/VBox/AllocationVBox/DefenseSpin.value)
-	var attack: int = int($MarginContainer/VBox/AllocationVBox/AttackSpin.value)
+	var farm: int = int($MarginContainer/VBox/AllocationVBox/FarmSlider.value)
+	var defense: int = int($MarginContainer/VBox/AllocationVBox/DefenseSlider.value)
+	var attack: int = int($MarginContainer/VBox/AllocationVBox/AttackSlider.value)
+
+	# Проверка: изменились ли значения с прошлого раза
+	if farm == _prev_allocation_farm and defense == _prev_allocation_defense and attack == _prev_allocation_attack:
+		_set_status("⚖️ Распределение не изменилось")
+		return
+
 	var res := Backend.set_allocation(farm, defense, attack, Backend.new_request_id())
 	if res.get("ok", false):
 		_set_status("⚖️ Распределение обновлено")
+		_prev_allocation_farm = farm
+		_prev_allocation_defense = defense
+		_prev_allocation_attack = attack
 	elif res.get("error", "") == "cooldown":
 		var remaining: int = int(res.get("remaining", 0))
 		_set_status("⏳ Кулдаун: %d сек" % remaining)
