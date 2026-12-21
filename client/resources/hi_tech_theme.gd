@@ -17,7 +17,7 @@ func _init() -> void:
 	var _green_ok   := Color("00e676")   # успех (используется в M3+)
 
 	default_font = SystemFont.new()
-	default_font_size = 16
+	default_font_size = 32
 
 	# --- Стиль Panel ---
 	set_stylebox("panel", "Panel", _panel_stylebox(panel_dark))
@@ -69,8 +69,8 @@ func _button_stylebox(color: Color, _state: String) -> StyleBoxFlat:
 	sb.corner_radius_top_right = 8
 	sb.corner_radius_bottom_left = 8
 	sb.corner_radius_bottom_right = 8
-	sb.content_margin_left = 16
-	sb.content_margin_right = 16
-	sb.content_margin_top = 8
-	sb.content_margin_bottom = 8
+	sb.content_margin_left = 28
+	sb.content_margin_right = 28
+	sb.content_margin_top = 18
+	sb.content_margin_bottom = 18
 	return sb

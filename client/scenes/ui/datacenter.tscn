@@ -37,6 +37,7 @@ text = "←  Назад"
 
 [node name="Title" type="Label" parent="MarginContainer/VBox/TopBar"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 48
 size_flags_horizontal = 3
 text = "🏭  Дата-центр"
 horizontal_alignment = 1

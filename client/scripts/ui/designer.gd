@@ -41,7 +41,7 @@ func _build_grid() -> void:
 		for c in GRID_SIZE:
 			var panel := Panel.new()
 			panel.name = "Cell_%d_%d" % [r, c]
-			panel.custom_minimum_size = Vector2(72, 72)
+			panel.custom_minimum_size = Vector2(140, 140)
 			panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			panel.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -67,7 +67,7 @@ func _build_palette() -> void:
 	for def in modules:
 		var btn := Button.new()
 		btn.text = "%s\n%d Вт" % [def.short_name, int(def.watt)]
-		btn.custom_minimum_size = Vector2(96, 64)
+		btn.custom_minimum_size = Vector2(190, 110)
 		btn.toggle_mode = true
 		btn.set_meta("module_id", def.id)
 		btn.pressed.connect(_on_palette_pressed.bind(def.id))

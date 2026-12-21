@@ -25,10 +25,12 @@ theme_override_constants/separation = 10
 
 [node name="Title" type="Label" parent="CenterContainer/VBox"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 72
 text = "SILICON & SERVER TYCOON"
 horizontal_alignment = 1
 
 [node name="Subtitle" type="Label" parent="CenterContainer/VBox"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 40
 text = "Выберите раздел"
 horizontal_alignment = 1
