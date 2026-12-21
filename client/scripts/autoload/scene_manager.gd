@@ -2,6 +2,8 @@ extends Node
 ## SceneManager — навигация между экранами со стеком сцен.
 ## Позволяет переключать экраны и возвращаться назад без жёстких связей.
 
+const MAIN_MENU := "res://scenes/ui/main_menu.tscn"
+
 var _stack: Array[String] = []
 
 
@@ -14,12 +16,16 @@ func goto_scene(path: String) -> void:
 
 
 func back() -> void:
+	# Кнопка «Назад» всегда куда-то ведёт: если стек пуст/состоит из
+	# одного экрана — возвращаемся в главное меню.
 	if _stack.size() <= 1:
+		_stack.clear()
+		_stack.push_back(MAIN_MENU)
+		get_tree().change_scene_to_file(MAIN_MENU)
 		return
 	_stack.pop_back()
 	# Переключаемся на предыдущую сцену, не добавляя её в стек повторно
-	var prev: String = _stack.back()
-	get_tree().change_scene_to_file(prev)
+	get_tree().change_scene_to_file(_stack.back())
 
 
 func clear_stack(root_path: String) -> void:

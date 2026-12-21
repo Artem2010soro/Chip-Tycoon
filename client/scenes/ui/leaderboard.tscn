@@ -21,7 +21,7 @@ grow_vertical = 2
 theme_override_constants/margin_left = 24
 theme_override_constants/margin_top = 120
 theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 24
+theme_override_constants/margin_bottom = 150
 
 [node name="VBox" type="VBoxContainer" parent="MarginContainer"]
 layout_mode = 2

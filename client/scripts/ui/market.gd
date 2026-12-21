@@ -7,12 +7,14 @@ const MarketListingScript = preload("res://scripts/models/market_listing.gd")
 const MarketServiceScript = preload("res://scripts/services/market_service.gd")
 const ChipValidatorScript = preload("res://scripts/services/chip_validator.gd")
 const HudScript = preload("res://scripts/ui/hud.gd")
+const NavBarScript = preload("res://scripts/ui/nav_bar.gd")
 
 
 func _ready() -> void:
 	MarketServiceScript.load_config()
 	ChipValidatorScript.load_module_db()
 	add_child(HudScript.new())
+	add_child(NavBarScript.new())
 	$MarginContainer/VBox/TopBar/BackBtn.pressed.connect(SceneManager.back)
 	$MarginContainer/VBox/PublishBtn.pressed.connect(_on_publish)
 	_refresh()

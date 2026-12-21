@@ -12,6 +12,7 @@ const GRID_SIZE := 4
 const ChipBlueprintScript = preload("res://scripts/models/chip_blueprint.gd")
 const ChipValidatorScript = preload("res://scripts/services/chip_validator.gd")
 const HudScript = preload("res://scripts/ui/hud.gd")
+const NavBarScript = preload("res://scripts/ui/nav_bar.gd")
 
 # Описание доступных типов чипов: id -> {name, icon, desc}.
 const CHIP_TYPES := {
@@ -37,6 +38,7 @@ func _ready() -> void:
 	_blueprint = ChipBlueprintScript.new()
 	ChipValidatorScript.load_module_db()
 	add_child(HudScript.new())
+	add_child(NavBarScript.new())
 	_build_grid()
 	_build_palette()
 	_build_type_buttons()
