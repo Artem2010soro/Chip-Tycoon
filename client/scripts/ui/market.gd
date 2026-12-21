@@ -66,7 +66,7 @@ func _make_slot_panel(slot: int, profile: PlayerProfile, now: float) -> PanelCon
 	var power := 0.0
 	var modules := 0
 	var income := 0.0
-	var chip_name := listing.blueprint_id
+	var chip_name: String = listing.blueprint_id
 	if bp != null:
 		var results := ChipValidatorScript.recalculate(bp)
 		power = float(results.get("effective_power", 0.0))
@@ -97,15 +97,15 @@ func _refresh_publish_option(profile: PlayerProfile) -> void:
 	option.clear()
 	var free_slots: int = profile.market_slots - profile.market_listings.size()
 
-	for id in profile.saved_blueprints:
+	for id: String in profile.saved_blueprints:
 		if _is_published(profile, id):
 			continue
 		var bp = profile.saved_blueprints[id]
 		var results := ChipValidatorScript.recalculate(bp)
-		var name := id
+		var item_name: String = str(id)
 		if not bp.chip_name.is_empty():
-			name = "%s [%s]" % [bp.chip_name, bp.chip_type]
-		var label := "%s — %.1f" % [name, float(results.get("effective_power", 0.0))]
+			item_name = "%s [%s]" % [bp.chip_name, bp.chip_type]
+		var label := "%s — %.1f" % [item_name, float(results.get("effective_power", 0.0))]
 		option.add_item(label)
 		option.set_item_metadata(option.item_count - 1, id)
 

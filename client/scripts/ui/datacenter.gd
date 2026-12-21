@@ -12,6 +12,7 @@ extends Control
 
 const DatacenterServiceScript = preload("res://scripts/services/datacenter_service.gd")
 const ChipValidatorScript = preload("res://scripts/services/chip_validator.gd")
+const ThemeScript = preload("res://resources/hi_tech_theme.gd")
 const HudScript = preload("res://scripts/ui/hud.gd")
 const NavBarScript = preload("res://scripts/ui/nav_bar.gd")
 
@@ -60,6 +61,8 @@ var _updating_sliders: bool = false
 
 
 func _ready() -> void:
+	get_tree().root.theme = ThemeScript.new()
+	SceneManager.clear_stack("res://scenes/ui/datacenter.tscn")
 	DatacenterServiceScript.load_config()
 	ChipValidatorScript.load_module_db()
 	add_child(HudScript.new())

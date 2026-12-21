@@ -4,7 +4,6 @@ extends Control
 ## как в мобильных тайкунах. Добавляется на каждый экран.
 
 const SECTIONS := [
-	{ "key": "home",        "path": "res://scenes/ui/main_menu.tscn",   "icon": "🏠", "label": "Главная" },
 	{ "key": "designer",    "path": "res://scenes/ui/designer.tscn",    "icon": "🔧", "label": "Конструктор" },
 	{ "key": "market",      "path": "res://scenes/ui/market.tscn",      "icon": "📊", "label": "Рынок" },
 	{ "key": "datacenter",  "path": "res://scenes/ui/datacenter.tscn",  "icon": "🏭", "label": "Дата-центр" },
