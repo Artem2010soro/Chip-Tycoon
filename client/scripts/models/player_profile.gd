@@ -17,6 +17,14 @@ var nickname: String = "Инженер"
 var unlocked_chip_types: Array[String] = ["CPU"]
 var market_slots: int = 1
 var rack_slots: int = 2
+var grid_size: int = 4
+
+# --- Лаборатория (M5) ---
+var researched_ids: Array[String] = []        # завершённые конечные исследования
+var endless_levels: Dictionary = {}            # research_id -> уровень бесконечного исследования
+var active_research_id: String = ""            # текущее активное исследование ("" = нет)
+var research_start_time: float = 0.0           # unix-время запуска исследования
+var research_end_time: float = 0.0             # unix-время завершения исследования
 
 # --- Контейнеры игровых объектов (заполняются в M2+) ---
 var saved_blueprints: Dictionary = {}   # id -> ChipBlueprint
@@ -47,6 +55,12 @@ func set_defaults() -> void:
 	unlocked_chip_types = ["CPU"]
 	market_slots = 1
 	rack_slots = 2
+	grid_size = 4
+	researched_ids = []
+	endless_levels = {}
+	active_research_id = ""
+	research_start_time = 0.0
+	research_end_time = 0.0
 	saved_blueprints = {}
 	installed_chips = {}
 	market_listings = {}

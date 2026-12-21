@@ -18,25 +18,66 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 24
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
 
 [node name="VBox" type="VBoxContainer" parent="MarginContainer"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
-[node name="Title" type="Label" parent="MarginContainer/VBox"]
+[node name="TopBar" type="HBoxContainer" parent="MarginContainer/VBox"]
 layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BackBtn" type="Button" parent="MarginContainer/VBox/TopBar"]
+layout_mode = 2
+text = "←  Назад"
+
+[node name="Title" type="Label" parent="MarginContainer/VBox/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
 text = "🔬  Лаборатория"
 horizontal_alignment = 1
 
-[node name="Placeholder" type="Label" parent="MarginContainer/VBox"]
+[node name="CurrencyLabel" type="Label" parent="MarginContainer/VBox"]
 layout_mode = 2
-text = "Исследования появятся в M5"
+text = "💰 0  |  ⚙️ Техноочки: 0  |  💎 0"
 horizontal_alignment = 1
 
-[node name="BackBtn" type="Button" parent="MarginContainer/VBox"]
+[node name="ActivePanel" type="VBoxContainer" parent="MarginContainer/VBox"]
 layout_mode = 2
-text = "←  Назад"
+theme_override_constants/separation = 6
+
+[node name="ActiveLabel" type="Label" parent="MarginContainer/VBox/ActivePanel"]
+layout_mode = 2
+text = "🧪 Нет активных исследований"
+
+[node name="SkipBtn" type="Button" parent="MarginContainer/VBox/ActivePanel"]
+layout_mode = 2
+text = "⏩ Ускорить"
+disabled = true
+
+[node name="TechScroll" type="ScrollContainer" parent="MarginContainer/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="TechVBox" type="VBoxContainer" parent="MarginContainer/VBox/TechScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="EndlessScroll" type="ScrollContainer" parent="MarginContainer/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="EndlessVBox" type="VBoxContainer" parent="MarginContainer/VBox/EndlessScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="StatusLabel" type="Label" parent="MarginContainer/VBox"]
+layout_mode = 2
+text = ""
+horizontal_alignment = 1

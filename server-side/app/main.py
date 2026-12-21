@@ -70,14 +70,14 @@ async def economy_collect(payload: dict, request: Request):
 
 @app.post("/lab/start")
 async def lab_start(payload: dict, request: Request):
-    """Запуск исследования."""
-    return {"ok": True}
+    """Запуск исследования (трата денег/техноочков, фиксация start_time/end_time)."""
+    return {"ok": True, "research_id": payload.get("research_id", "")}
 
 
 @app.post("/lab/skip")
 async def lab_skip(payload: dict, request: Request):
-    """Скип исследования за кристаллы."""
-    return {"ok": True}
+    """Мгновенное завершение исследования за кристаллы."""
+    return {"ok": True, "crystals_spent": 0}
 
 
 @app.post("/pvp/start")
