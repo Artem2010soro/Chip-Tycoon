@@ -42,7 +42,6 @@ func _ready() -> void:
 	_build_grid()
 	_build_palette()
 	_build_type_buttons()
-	$MarginContainer/VBox/TopBar/BackBtn.pressed.connect(_on_back)
 	$MarginContainer/VBox/BottomBar/SaveBtn.pressed.connect(_on_save)
 	$MarginContainer/VBox/TopBar/HeatmapBtn.toggled.connect(_on_heatmap_toggled)
 	_select_module("core_v1")
@@ -55,10 +54,11 @@ func _build_grid() -> void:
 		for c in GRID_SIZE:
 			var panel := Panel.new()
 			panel.name = "Cell_%d_%d" % [r, c]
-			panel.custom_minimum_size = Vector2(140, 140)
+			panel.custom_minimum_size = Vector2(96, 96)
 			panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			panel.mouse_filter = Control.MOUSE_FILTER_STOP
+			panel.add_theme_stylebox_override("panel", _cell_stylebox())
 			panel.gui_input.connect(_on_cell_gui_input.bind(r, c))
 			panel.mouse_entered.connect(_on_cell_mouse_entered.bind(r, c))
 			grid.add_child(panel)
@@ -81,7 +81,8 @@ func _build_palette() -> void:
 	for def in modules:
 		var btn := Button.new()
 		btn.text = "%s\n%d Вт" % [def.short_name, int(def.watt)]
-		btn.custom_minimum_size = Vector2(190, 110)
+		btn.custom_minimum_size = Vector2(150, 80)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.toggle_mode = true
 		btn.set_meta("module_id", def.id)
 		btn.pressed.connect(_on_palette_pressed.bind(def.id))
@@ -89,7 +90,22 @@ func _build_palette() -> void:
 		_palette_buttons.append(btn)
 
 
-## Большие кнопки выбора типа чипа с иконкой-«картинкой» и описанием.
+func _cell_stylebox() -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("10151f")
+	sb.border_width_left = 2
+	sb.border_width_right = 2
+	sb.border_width_top = 2
+	sb.border_width_bottom = 2
+	sb.border_color = Color("2a3a52")
+	sb.corner_radius_top_left = 4
+	sb.corner_radius_top_right = 4
+	sb.corner_radius_bottom_left = 4
+	sb.corner_radius_bottom_right = 4
+	return sb
+
+
+## Компактные кнопки выбора типа чипа с иконкой и описанием.
 func _build_type_buttons() -> void:
 	var hbox: HBoxContainer = $MarginContainer/VBox/TypeSelectPanel/TypeSelectVBox/TypeButtons
 	var unlocked: Array = GameState.profile.unlocked_chip_types
@@ -97,39 +113,40 @@ func _build_type_buttons() -> void:
 	for type_id in CHIP_TYPES:
 		var meta: Dictionary = CHIP_TYPES[type_id]
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(420, 460)
+		btn.custom_minimum_size = Vector2(230, 260)
 
-		var vbox := VBoxContainer.new()
-		vbox.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-		vbox.add_theme_constant_override("separation", 20)
-		btn.add_child(vbox)
+		var bvbox := VBoxContainer.new()
+		bvbox.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		bvbox.alignment = BoxContainer.ALIGNMENT_CENTER
+		bvbox.add_theme_constant_override("separation", 10)
+		btn.add_child(bvbox)
 
 		var icon := Label.new()
 		icon.text = str(meta["icon"])
 		icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		icon.add_theme_font_size_override("font_size", 160)
-		vbox.add_child(icon)
+		icon.add_theme_font_size_override("font_size", 80)
+		bvbox.add_child(icon)
 
-		var name := Label.new()
-		name.text = str(meta["name"])
-		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name.add_theme_font_size_override("font_size", 56)
-		vbox.add_child(name)
+		var type_name := Label.new()
+		type_name.text = str(meta["name"])
+		type_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		type_name.add_theme_font_size_override("font_size", 36)
+		bvbox.add_child(type_name)
 
 		var desc := Label.new()
 		desc.text = str(meta["desc"])
 		desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		desc.add_theme_font_size_override("font_size", 28)
-		vbox.add_child(desc)
+		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc.add_theme_font_size_override("font_size", 20)
+		bvbox.add_child(desc)
 
-		var locked := not (type_id in unlocked)
+		var locked: bool = not (type_id in unlocked)
 		if locked:
 			var lock := Label.new()
 			lock.text = "🔒 Недоступно"
 			lock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			lock.add_theme_color_override("font_color", Color("ff4444"))
-			vbox.add_child(lock)
+			bvbox.add_child(lock)
 
 		btn.disabled = locked
 		btn.pressed.connect(_on_type_selected.bind(type_id))
@@ -159,7 +176,7 @@ func _show_designer() -> void:
 
 func _on_type_selected(type_id: String) -> void:
 	_blueprint.chip_type = type_id
-	$MarginContainer/VBox/TopBar/Title.text = "🔧  Конструктор: %s" % type_id
+	$MarginContainer/VBox/TopBar/Title.text = "Конструктор: %s" % type_id
 	_show_designer()
 
 

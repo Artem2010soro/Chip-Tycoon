@@ -31,13 +31,9 @@ theme_override_constants/separation = 10
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="BackBtn" type="Button" parent="MarginContainer/VBox/TopBar"]
-layout_mode = 2
-text = "←  Назад"
-
 [node name="Title" type="Label" parent="MarginContainer/VBox/TopBar"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 48
+theme_override_font_sizes/font_size = 40
 size_flags_horizontal = 3
 text = "🔧  Конструктор чипов"
 horizontal_alignment = 1
@@ -92,9 +88,12 @@ mouse_filter = 2
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="Palette" type="HBoxContainer" parent="MarginContainer/VBox/PaletteScroll"]
+[node name="Palette" type="GridContainer" parent="MarginContainer/VBox/PaletteScroll"]
 layout_mode = 2
-theme_override_constants/separation = 6
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 3
 
 [node name="StatsPanel" type="Label" parent="MarginContainer/VBox"]
 layout_mode = 2

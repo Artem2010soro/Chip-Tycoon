@@ -84,22 +84,13 @@ func _build_layout() -> void:
 	vbox.add_theme_constant_override("separation", 12)
 	margin.add_child(vbox)
 
-	# --- Верхняя панель: назад + заголовок ---
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 8)
-	vbox.add_child(top)
-
-	var back_btn := Button.new()
-	back_btn.text = "←  Назад"
-	back_btn.pressed.connect(SceneManager.back)
-	top.add_child(back_btn)
-
+	# --- Заголовок ---
 	var title := Label.new()
 	title.text = "🏭  Дата-центр"
 	title.add_theme_font_size_override("font_size", 48)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	top.add_child(title)
+	vbox.add_child(title)
 
 	# --- Сводка ---
 	_summary_label = Label.new()
@@ -490,15 +481,15 @@ func _refresh_install(profile: PlayerProfile) -> void:
 	_install_option.clear()
 	var free_slots: int = profile.rack_slots - profile.installed_chips.size()
 
-	for id in profile.saved_blueprints:
+	for id: String in profile.saved_blueprints:
 		if _is_installed(profile, id):
 			continue
 		var bp = profile.saved_blueprints[id]
 		var results := ChipValidatorScript.recalculate(bp)
-		var name := id
+		var item_name: String = str(id)
 		if not bp.chip_name.is_empty():
-			name = "%s [%s]" % [bp.chip_name, bp.chip_type]
-		var label := "%s — %.1f" % [name, float(results.get("effective_power", 0.0))]
+			item_name = "%s [%s]" % [bp.chip_name, bp.chip_type]
+		var label := "%s — %.1f" % [item_name, float(results.get("effective_power", 0.0))]
 		_install_option.add_item(label)
 		_install_option.set_item_metadata(_install_option.item_count - 1, id)
 

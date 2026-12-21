@@ -54,22 +54,13 @@ func _build_layout() -> void:
 	vbox.add_theme_constant_override("separation", 12)
 	margin.add_child(vbox)
 
-	# Верхняя панель: назад + заголовок
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 8)
-	vbox.add_child(top)
-
-	var back_btn := Button.new()
-	back_btn.text = "←  Назад"
-	back_btn.pressed.connect(SceneManager.back)
-	top.add_child(back_btn)
-
+	# Заголовок
 	var title := Label.new()
 	title.text = "🔬  Лаборатория"
 	title.add_theme_font_size_override("font_size", 48)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	top.add_child(title)
+	vbox.add_child(title)
 
 	# Активное исследование
 	var active_panel := VBoxContainer.new()

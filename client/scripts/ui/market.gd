@@ -15,7 +15,6 @@ func _ready() -> void:
 	ChipValidatorScript.load_module_db()
 	add_child(HudScript.new())
 	add_child(NavBarScript.new())
-	$MarginContainer/VBox/TopBar/BackBtn.pressed.connect(SceneManager.back)
 	$MarginContainer/VBox/PublishBtn.pressed.connect(_on_publish)
 	_refresh()
 
