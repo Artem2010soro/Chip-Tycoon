@@ -21,7 +21,7 @@ grow_vertical = 2
 
 [node name="VBox" type="VBoxContainer" parent="CenterContainer"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
 [node name="Title" type="Label" parent="CenterContainer/VBox"]
 layout_mode = 2
@@ -30,5 +30,5 @@ horizontal_alignment = 1
 
 [node name="Subtitle" type="Label" parent="CenterContainer/VBox"]
 layout_mode = 2
-text = "Каркас проекта · M0"
+text = "Выберите раздел"
 horizontal_alignment = 1
