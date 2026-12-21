@@ -17,11 +17,9 @@ func back() -> void:
 	if _stack.size() <= 1:
 		return
 	_stack.pop_back()
-	# После pop_back() берём предыдущую сцену из стека
-	var prev := _stack.back()
-	_stack.pop_back()
-	# Запоминаем текущий путь, чтобы потом его не дублировать
-	goto_scene(prev)
+	# Переключаемся на предыдущую сцену, не добавляя её в стек повторно
+	var prev: String = _stack.back()
+	get_tree().change_scene_to_file(prev)
 
 
 func clear_stack(root_path: String) -> void:
