@@ -1,76 +1,89 @@
 extends Theme
 
-## Тёмная hi-tech тема для Silicon & Server Tycoon.
-## Стиль: строгий минималистичный хай-тек, неоновые акценты,
-## стилизация под инженерные чертежи.
+## Строгая минималистичная hi-tech тема Silicon & Server Tycoon.
+## Палитра:
+##   фон #090C0E, карточки #13191D, вложенные элементы #1A2227,
+##   рамки 1px #263238, скругления 8px (6px у кнопок),
+##   акценты: бирюзовый #5CE1E6, зелёный #38D98A, янтарный #F59E0B,
+##   красный #EF4444, текст #F1F5F9 / #64748B.
+## Без теней и градиентов.
+
+const BG       := Color("090c0e")
+const CARD     := Color("13191d")
+const NESTED   := Color("1a2227")
+const BORDER   := Color("263238")
+const ACCENT   := Color("5ce1e6")
+const GREEN    := Color("38d98a")
+const AMBER    := Color("f59e0b")
+const RED      := Color("ef4444")
+const TEXT     := Color("f1f5f9")
+const TEXT_DIM := Color("64748b")
+
 
 func _init() -> void:
-	# --- Базовые цвета ---
-	var _bg_dark    := Color("0b0e14")   # #0B0E14 — основной фон
-	var panel_dark := Color("131820")   # #131820 — панели
-	var accent     := Color("00e5ff")   # #00E5FF — неоновый акцент (циан)
-	var accent_dim := Color("008899")   # приглушённый акцент
-	var text_bright := Color("e0e6f0")  # яркий текст
-	var _text_dim   := Color("8890a0")   # приглушённый текст (используется в M1+)
-	var _red_warn   := Color("ff4444")   # предупреждения / тепло (используется в M2+)
-	var _orange_warn:= Color("ff8800")   # троттлинг (используется в M2+)
-	var _green_ok   := Color("00e676")   # успех (используется в M3+)
+	# Технический моноширинный шрифт с лёгким трекингом.
+	var mono := SystemFont.new()
+	mono.font_names = PackedStringArray([
+		"Consolas", "Courier New", "JetBrains Mono", "DejaVu Sans Mono", "monospace",
+	])
 
-	default_font = SystemFont.new()
+	var tracked := FontVariation.new()
+	tracked.base_font = mono
+	tracked.spacing_glyph = 1
+	tracked.spacing_space = 1
+
+	default_font = tracked
 	default_font_size = 32
 
-	# --- Стиль Panel ---
-	set_stylebox("panel", "Panel", _panel_stylebox(panel_dark))
+	# --- Панели / карточки ---
+	set_stylebox("panel", "Panel", _box(CARD, 1, BORDER, 8))
+	set_stylebox("panel", "PanelContainer", _box(CARD, 1, BORDER, 8))
+	set_stylebox("panel", "PopupPanel", _box(CARD, 1, BORDER, 8))
 
-	# --- Стиль Button ---
-	set_stylebox("normal", "Button", _button_stylebox(accent_dim, "normal"))
-	set_stylebox("hover", "Button", _button_stylebox(accent, "hover"))
-	set_stylebox("pressed", "Button", _button_stylebox(Color("00b8cc"), "pressed"))
-	set_color("font_color", "Button", text_bright)
-	set_color("font_hover_color", "Button", Color.BLACK)
+	# --- Кнопки (мелкие скругления 6px) ---
+	set_stylebox("normal", "Button", _box(NESTED, 1, BORDER, 6))
+	set_stylebox("hover", "Button", _box(NESTED, 1, ACCENT, 6))
+	set_stylebox("pressed", "Button", _box(ACCENT, 1, ACCENT, 6))
+	set_stylebox("disabled", "Button", _box(NESTED, 1, BORDER, 6))
+	set_stylebox("focus", "Button", _box(NESTED, 1, ACCENT, 6))
+	set_color("font_color", "Button", TEXT)
+	set_color("font_hover_color", "Button", TEXT)
+	set_color("font_pressed_color", "Button", BG)
+	set_color("font_disabled_color", "Button", TEXT_DIM)
+	set_color("font_focus_color", "Button", TEXT)
 
-	# --- Стиль Label ---
-	set_color("font_color", "Label", text_bright)
+	# --- Выпадающие списки (OptionButton) ---
+	set_stylebox("normal", "OptionButton", _box(NESTED, 1, BORDER, 6))
+	set_stylebox("hover", "OptionButton", _box(NESTED, 1, ACCENT, 6))
+	set_stylebox("pressed", "OptionButton", _box(ACCENT, 1, ACCENT, 6))
+	set_stylebox("disabled", "OptionButton", _box(NESTED, 1, BORDER, 6))
+	set_color("font_color", "OptionButton", TEXT)
 
-	# --- Стиль LineEdit ---
-	set_stylebox("normal", "LineEdit", _panel_stylebox(panel_dark, 2, accent_dim * 0.5))
-	set_color("font_color", "LineEdit", text_bright)
+	# --- Текст ---
+	set_color("font_color", "Label", TEXT)
 
-	# --- Стиль ProgressBar ---
-	set_stylebox("background", "ProgressBar", _panel_stylebox(panel_dark))
-	set_stylebox("fill", "ProgressBar", _panel_stylebox(accent_dim))
-	set_color("font_color", "ProgressBar", text_bright)
+	# --- Поля ввода ---
+	set_stylebox("normal", "LineEdit", _box(NESTED, 1, BORDER, 8))
+	set_stylebox("focus", "LineEdit", _box(NESTED, 1, ACCENT, 8))
+	set_color("font_color", "LineEdit", TEXT)
+
+	# --- Прогресс ---
+	set_stylebox("background", "ProgressBar", _box(NESTED, 1, BORDER, 6))
+	set_stylebox("fill", "ProgressBar", _box(GREEN, 0, Color.TRANSPARENT, 6))
+	set_color("font_color", "ProgressBar", TEXT)
 
 
-func _panel_stylebox(color: Color, border: float = 2, border_color: Color = Color.TRANSPARENT) -> StyleBoxFlat:
+func _box(bg: Color, border_w: int, border_c: Color, radius: int) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = color
-	sb.border_width_left = int(border)
-	sb.border_width_right = int(border)
-	sb.border_width_top = int(border)
-	sb.border_width_bottom = int(border)
-	sb.border_color = border_color
-	sb.corner_radius_top_left = 6
-	sb.corner_radius_top_right = 6
-	sb.corner_radius_bottom_left = 6
-	sb.corner_radius_bottom_right = 6
-	return sb
-
-
-func _button_stylebox(color: Color, _state: String) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = color
-	sb.border_width_left = 1
-	sb.border_width_right = 1
-	sb.border_width_top = 1
-	sb.border_width_bottom = 1
-	sb.border_color = color.lightened(0.3)
-	sb.corner_radius_top_left = 8
-	sb.corner_radius_top_right = 8
-	sb.corner_radius_bottom_left = 8
-	sb.corner_radius_bottom_right = 8
-	sb.content_margin_left = 28
-	sb.content_margin_right = 28
-	sb.content_margin_top = 18
-	sb.content_margin_bottom = 18
+	sb.bg_color = bg
+	sb.border_width_left = border_w
+	sb.border_width_right = border_w
+	sb.border_width_top = border_w
+	sb.border_width_bottom = border_w
+	sb.border_color = border_c
+	sb.corner_radius_top_left = radius
+	sb.corner_radius_top_right = radius
+	sb.corner_radius_bottom_left = radius
+	sb.corner_radius_bottom_right = radius
+	sb.shadow_color = Color.TRANSPARENT
 	return sb

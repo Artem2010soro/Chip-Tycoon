@@ -92,16 +92,16 @@ func _build_palette() -> void:
 
 func _cell_stylebox() -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("10151f")
-	sb.border_width_left = 2
-	sb.border_width_right = 2
-	sb.border_width_top = 2
-	sb.border_width_bottom = 2
-	sb.border_color = Color("2a3a52")
-	sb.corner_radius_top_left = 4
-	sb.corner_radius_top_right = 4
-	sb.corner_radius_bottom_left = 4
-	sb.corner_radius_bottom_right = 4
+	sb.bg_color = Color("1a2227")
+	sb.border_width_left = 1
+	sb.border_width_right = 1
+	sb.border_width_top = 1
+	sb.border_width_bottom = 1
+	sb.border_color = Color("263238")
+	sb.corner_radius_top_left = 8
+	sb.corner_radius_top_right = 8
+	sb.corner_radius_bottom_left = 8
+	sb.corner_radius_bottom_right = 8
 	return sb
 
 
@@ -145,7 +145,7 @@ func _build_type_buttons() -> void:
 			var lock := Label.new()
 			lock.text = "🔒 Недоступно"
 			lock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			lock.add_theme_color_override("font_color", Color("ff4444"))
+			lock.add_theme_color_override("font_color", Color("ef4444"))
 			bvbox.add_child(lock)
 
 		btn.disabled = locked

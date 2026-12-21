@@ -188,7 +188,7 @@ func _make_research_card(def: ResearchDef, subtitle: String, state_text: String,
 
 	var info_lbl := Label.new()
 	info_lbl.text = "%s\n%s\n%s" % [subtitle, "Стоимость: %d💰  %d⚙️" % [def.cost_money, def.cost_tech], state_text]
-	info_lbl.add_theme_color_override("font_color", Color("8890a0"))
+	info_lbl.add_theme_color_override("font_color", Color("64748b"))
 	middle.add_child(info_lbl)
 
 	var btn := Button.new()
