@@ -32,7 +32,7 @@ window/size/viewport_height=3070
 window/size/window_width_override=1725
 window/size/window_height_override=3070
 window/stretch/mode="canvas_items"
-window/stretch/aspect="expand"
+window/stretch/aspect="keep"
 window/handheld/orientation=1
 
 [rendering]

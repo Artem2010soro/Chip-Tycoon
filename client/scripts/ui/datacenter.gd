@@ -217,7 +217,6 @@ func _on_farm_slider_changed(value: float) -> void:
 	_updating_sliders = true
 
 	var new_farm := int(value)
-	var old_farm := int($MarginContainer/VBox/AllocationVBox/DefenseSlider.value) + int($MarginContainer/VBox/AllocationVBox/AttackSlider.value)
 	var defense := int($MarginContainer/VBox/AllocationVBox/DefenseSlider.value)
 	var attack := int($MarginContainer/VBox/AllocationVBox/AttackSlider.value)
 

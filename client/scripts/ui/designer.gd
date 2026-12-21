@@ -2,7 +2,7 @@ extends Control
 ## Конструктор чипов (M2): сетка 4×4, палитра модулей, тепловизор,
 ## панель характеристик и сохранение чертежа в GameState.
 ##
-## Установка компонентов: зажать ЛКМ и выделить область (drag-select).
+## Установка компонентов: зажать ЛКМ и провести по ячейкам (drag-select).
 ## Тепловизор: цвет ячейки вычисляется по дельте температуры —
 ## самая холодная → жёлтый, самая горячая → красный.
 
@@ -20,13 +20,7 @@ var _grid_labels: Array[Label] = []
 var _palette_buttons: Array[Button] = []
 
 # Drag-select состояние
-var _drag_start: Vector2i = Vector2i(-1, -1)
-var _drag_end: Vector2i = Vector2i(-1, -1)
 var _is_dragging: bool = false
-var _drag_rect_highlight: ColorRect = null
-
-# Предыдущие значения распределения для дата-центра
-var _prev_allocation: Dictionary = {}
 
 
 func _ready() -> void:
@@ -34,7 +28,6 @@ func _ready() -> void:
 	ChipValidatorScript.load_module_db()
 	_build_grid()
 	_build_palette()
-	_build_drag_highlight()
 	$MarginContainer/VBox/TopBar/BackBtn.pressed.connect(SceneManager.back)
 	$MarginContainer/VBox/BottomBar/SaveBtn.pressed.connect(_on_save)
 	$MarginContainer/VBox/TopBar/HeatmapBtn.toggled.connect(_on_heatmap_toggled)
@@ -52,9 +45,8 @@ func _build_grid() -> void:
 			panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			panel.mouse_filter = Control.MOUSE_FILTER_STOP
-			panel.set_meta("grid_row", r)
-			panel.set_meta("grid_col", c)
 			panel.gui_input.connect(_on_cell_gui_input.bind(r, c))
+			panel.mouse_entered.connect(_on_cell_mouse_entered.bind(r, c))
 			grid.add_child(panel)
 			_grid_cells.append(panel)
 
@@ -67,15 +59,6 @@ func _build_grid() -> void:
 			label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			panel.add_child(label)
 			_grid_labels.append(label)
-
-
-func _build_drag_highlight() -> void:
-	# Полупрозрачный слой поверх сетки для отображения выделения области
-	_drag_rect_highlight = ColorRect.new()
-	_drag_rect_highlight.color = Color(0.0, 0.9, 1.0, 0.2)
-	_drag_rect_highlight.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_drag_rect_highlight.hide()
-	$MarginContainer/VBox/GridContainer.add_child(_drag_rect_highlight)
 
 
 func _build_palette() -> void:
@@ -100,81 +83,25 @@ func _on_cell_gui_input(event: InputEvent, row: int, col: int) -> void:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
-				# Начало drag-выделения
+				# Начало drag — сразу заполняем начальную ячейку
 				_is_dragging = true
-				_drag_start = Vector2i(row, col)
-				_drag_end = _drag_start
-				_update_drag_visual()
+				_apply_cell(row, col)
 			else:
-				# Конец drag — применяем ко всем ячейкам в области
-				if _is_dragging:
-					_is_dragging = false
-					_drag_rect_highlight.hide()
-					_apply_drag_selection()
-
-	elif event is InputEventMouseMotion and _is_dragging:
-		var mm := event as InputEventMouseMotion
-		# Определяем, над какой ячейкой курсор
-		var cell_size := Vector2(72, 72)  # custom_minimum_size
-		if _grid_cells.size() > 0:
-			cell_size = _grid_cells[0].size
-			if cell_size.x <= 0:
-				cell_size = Vector2(72, 72)
-
-		var local_pos := mm.position
-		# Вычисляем row/col по позиции относительно GridContainer
-		var grid := $MarginContainer/VBox/GridContainer
-		var grid_pos := grid.get_local_mouse_position()
-		var grid_size := grid.size
-		var cell_w := grid_size.x / float(GRID_SIZE) if grid_size.x > 0 else cell_size.x
-		var cell_h := grid_size.y / float(GRID_SIZE) if grid_size.y > 0 else cell_size.y
-
-		var c := int(floor(grid_pos.x / cell_w))
-		var r := int(floor(grid_pos.y / cell_h))
-		r = clampi(r, 0, GRID_SIZE - 1)
-		c = clampi(c, 0, GRID_SIZE - 1)
-
-		if r != _drag_end.x or c != _drag_end.y:
-			_drag_end = Vector2i(r, c)
-			_update_drag_visual()
+				# Конец drag
+				_is_dragging = false
 
 
-func _update_drag_visual() -> void:
-	if _drag_start.x < 0 or _drag_start.y < 0 or _drag_end.x < 0 or _drag_end.y < 0:
-		_drag_rect_highlight.hide()
-		return
-
-	var grid := $MarginContainer/VBox/GridContainer
-	var grid_size := grid.size
-	var cell_w := grid_size.x / float(GRID_SIZE) if grid_size.x > 0 else 72.0
-	var cell_h := grid_size.y / float(GRID_SIZE) if grid_size.y > 0 else 72.0
-
-	var min_r := mini(_drag_start.x, _drag_end.x)
-	var max_r := maxi(_drag_start.x, _drag_end.x)
-	var min_c := mini(_drag_start.y, _drag_end.y)
-	var max_c := maxi(_drag_start.y, _drag_end.y)
-
-	_drag_rect_highlight.position = Vector2(min_c * cell_w, min_r * cell_h)
-	_drag_rect_highlight.size = Vector2((max_c - min_c + 1) * cell_w, (max_r - min_r + 1) * cell_h)
-	_drag_rect_highlight.show()
+func _on_cell_mouse_entered(row: int, col: int) -> void:
+	# При зажатой ЛКМ курсор «заходит» в соседние ячейки — продолжаем заполнение
+	if _is_dragging:
+		_apply_cell(row, col)
 
 
-func _apply_drag_selection() -> void:
+func _apply_cell(row: int, col: int) -> void:
 	if _selected_module.is_empty():
 		return
-	var min_r := mini(_drag_start.x, _drag_end.x)
-	var max_r := maxi(_drag_start.x, _drag_end.x)
-	var min_c := mini(_drag_start.y, _drag_end.y)
-	var max_c := maxi(_drag_start.y, _drag_end.y)
-
-	var changed := false
-	for r in range(min_r, max_r + 1):
-		for c in range(min_c, max_c + 1):
-			if _blueprint.get_cell(r, c) != _selected_module:
-				_blueprint.set_cell(r, c, _selected_module)
-				changed = true
-
-	if changed:
+	if _blueprint.get_cell(row, col) != _selected_module:
+		_blueprint.set_cell(row, col, _selected_module)
 		_refresh()
 
 
@@ -225,7 +152,7 @@ func _refresh() -> void:
 			if module_id.is_empty():
 				heatmap_values.append(-1.0)
 			else:
-				var h := results.heatmap[idx]
+				var h: float = results.heatmap[idx]
 				heatmap_values.append(h)
 				if h < min_heat: min_heat = h
 				if h > max_heat: max_heat = h
