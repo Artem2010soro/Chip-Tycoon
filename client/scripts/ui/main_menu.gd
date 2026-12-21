@@ -1,8 +1,10 @@
 extends Control
 ## Главное меню. Применяет глобальную тёмную hi-tech тему,
 ## отображает навигационные кнопки во все разделы игры.
+## Верхний HUD (деньги/кристаллы/доход + меню аккаунта) общий для всех экранов.
 
 const ThemeScript = preload("res://resources/hi_tech_theme.gd")
+const HudScript = preload("res://scripts/ui/hud.gd")
 
 const SECTIONS := {
 	"designer":   { path = "res://scenes/ui/designer.tscn",   label = "🔧  Конструктор" },
@@ -18,13 +20,12 @@ const SECTIONS := {
 func _ready() -> void:
 	get_tree().root.theme = ThemeScript.new()
 	SceneManager.clear_stack("res://scenes/ui/main_menu.tscn")
+	add_child(HudScript.new())
 	_build_buttons()
 
 
 func _build_buttons() -> void:
 	var vbox: VBoxContainer = $CenterContainer/VBox
-
-	# Заголовок и подзаголовок уже есть в сцене.
 
 	for key in SECTIONS:
 		var btn := Button.new()
@@ -32,23 +33,6 @@ func _build_buttons() -> void:
 		btn.pressed.connect(_on_section_pressed.bind(key))
 		vbox.add_child(btn)
 
-	# Отображение баланса
-	var balance_label := Label.new()
-	balance_label.name = "BalanceLabel"
-	balance_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vbox.add_child(balance_label)
-	_update_balance()
-	EventBus.money_changed.connect(_update_balance)
-
 
 func _on_section_pressed(key: String) -> void:
 	SceneManager.goto_scene(SECTIONS[key].path)
-
-
-func _update_balance(_new_value: int = 0) -> void:
-	var label: Label = $CenterContainer/VBox/BalanceLabel
-	label.text = "💰 %d  |  💎 %d  |  ⚙️ %d" % [
-		GameState.profile.money,
-		GameState.profile.crystals,
-		GameState.profile.tech_points
-	]

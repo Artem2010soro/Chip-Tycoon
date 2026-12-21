@@ -1,6 +1,8 @@
 extends Control
-## Конструктор чипов (M2): сетка 4×4, палитра модулей, тепловизор,
-## панель характеристик и сохранение чертежа в GameState.
+## Конструктор чипов (M2): выбор типа чипа (CPU/GPU/TPU) большими кнопками,
+## сетка 4×4, палитра модулей, тепловизор, панель характеристик и сохранение
+## чертежа в GameState. При сохранении требуется имя чипа и записываются
+## краткие характеристики (макс. мощность, потребление, ядра, объём кэша).
 ##
 ## Установка компонентов: зажать ЛКМ и провести по ячейкам (drag-select).
 ## Тепловизор: цвет ячейки вычисляется по дельте температуры —
@@ -9,6 +11,14 @@ extends Control
 const GRID_SIZE := 4
 const ChipBlueprintScript = preload("res://scripts/models/chip_blueprint.gd")
 const ChipValidatorScript = preload("res://scripts/services/chip_validator.gd")
+const HudScript = preload("res://scripts/ui/hud.gd")
+
+# Описание доступных типов чипов: id -> {name, icon, desc}.
+const CHIP_TYPES := {
+	"CPU": { "name": "CPU", "icon": "🧠", "desc": "Универсальный процессор" },
+	"GPU": { "name": "GPU", "icon": "🎮", "desc": "Графический ускоритель" },
+	"TPU": { "name": "TPU", "icon": "🤖", "desc": "Тензорный процессор" },
+}
 
 var _blueprint: ChipBlueprint
 var _selected_module: String = ""
@@ -26,13 +36,15 @@ var _is_dragging: bool = false
 func _ready() -> void:
 	_blueprint = ChipBlueprintScript.new()
 	ChipValidatorScript.load_module_db()
+	add_child(HudScript.new())
 	_build_grid()
 	_build_palette()
-	$MarginContainer/VBox/TopBar/BackBtn.pressed.connect(SceneManager.back)
+	_build_type_buttons()
+	$MarginContainer/VBox/TopBar/BackBtn.pressed.connect(_on_back)
 	$MarginContainer/VBox/BottomBar/SaveBtn.pressed.connect(_on_save)
 	$MarginContainer/VBox/TopBar/HeatmapBtn.toggled.connect(_on_heatmap_toggled)
 	_select_module("core_v1")
-	_refresh()
+	_show_type_selection()
 
 
 func _build_grid() -> void:
@@ -75,6 +87,98 @@ func _build_palette() -> void:
 		_palette_buttons.append(btn)
 
 
+## Большие кнопки выбора типа чипа с иконкой-«картинкой» и описанием.
+func _build_type_buttons() -> void:
+	var hbox: HBoxContainer = $MarginContainer/VBox/TypeSelectPanel/TypeSelectVBox/TypeButtons
+	var unlocked: Array = GameState.profile.unlocked_chip_types
+
+	for type_id in CHIP_TYPES:
+		var meta: Dictionary = CHIP_TYPES[type_id]
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(420, 460)
+
+		var vbox := VBoxContainer.new()
+		vbox.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+		vbox.add_theme_constant_override("separation", 20)
+		btn.add_child(vbox)
+
+		var icon := Label.new()
+		icon.text = str(meta["icon"])
+		icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		icon.add_theme_font_size_override("font_size", 160)
+		vbox.add_child(icon)
+
+		var name := Label.new()
+		name.text = str(meta["name"])
+		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name.add_theme_font_size_override("font_size", 56)
+		vbox.add_child(name)
+
+		var desc := Label.new()
+		desc.text = str(meta["desc"])
+		desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		desc.add_theme_font_size_override("font_size", 28)
+		vbox.add_child(desc)
+
+		var locked := not (type_id in unlocked)
+		if locked:
+			var lock := Label.new()
+			lock.text = "🔒 Недоступно"
+			lock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			lock.add_theme_color_override("font_color", Color("ff4444"))
+			vbox.add_child(lock)
+
+		btn.disabled = locked
+		btn.pressed.connect(_on_type_selected.bind(type_id))
+		hbox.add_child(btn)
+
+
+func _show_type_selection() -> void:
+	$MarginContainer/VBox/TypeSelectPanel.visible = true
+	$MarginContainer/VBox/ChipNameBox.visible = false
+	$MarginContainer/VBox/GridContainer.visible = false
+	$MarginContainer/VBox/PaletteScroll.visible = false
+	$MarginContainer/VBox/StatsPanel.visible = false
+	$MarginContainer/VBox/StatusLabel.visible = false
+	$MarginContainer/VBox/BottomBar.visible = false
+
+
+func _show_designer() -> void:
+	$MarginContainer/VBox/TypeSelectPanel.visible = false
+	$MarginContainer/VBox/ChipNameBox.visible = true
+	$MarginContainer/VBox/GridContainer.visible = true
+	$MarginContainer/VBox/PaletteScroll.visible = true
+	$MarginContainer/VBox/StatsPanel.visible = true
+	$MarginContainer/VBox/StatusLabel.visible = true
+	$MarginContainer/VBox/BottomBar.visible = true
+	_refresh()
+
+
+func _on_type_selected(type_id: String) -> void:
+	_blueprint.chip_type = type_id
+	$MarginContainer/VBox/TopBar/Title.text = "🔧  Конструктор: %s" % type_id
+	_show_designer()
+
+
+func _on_back() -> void:
+	# Если выбор типа открыт или чип пуст — просто назад, иначе — назад к выбору типа.
+	if $MarginContainer/VBox/TypeSelectPanel.visible:
+		SceneManager.back()
+		return
+	if _blueprint_is_empty():
+		SceneManager.back()
+		return
+	_show_type_selection()
+
+
+func _blueprint_is_empty() -> bool:
+	for cell in _blueprint.grid:
+		if not cell.is_empty():
+			return false
+	return true
+
+
 func _on_cell_gui_input(event: InputEvent, row: int, col: int) -> void:
 	if _selected_module.is_empty():
 		return
@@ -83,16 +187,13 @@ func _on_cell_gui_input(event: InputEvent, row: int, col: int) -> void:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
-				# Начало drag — сразу заполняем начальную ячейку
 				_is_dragging = true
 				_apply_cell(row, col)
 			else:
-				# Конец drag
 				_is_dragging = false
 
 
 func _on_cell_mouse_entered(row: int, col: int) -> void:
-	# При зажатой ЛКМ курсор «заходит» в соседние ячейки — продолжаем заполнение
 	if _is_dragging:
 		_apply_cell(row, col)
 
@@ -124,11 +225,42 @@ func _on_heatmap_toggled(enabled: bool) -> void:
 
 
 func _on_save() -> void:
+	var name_edit: LineEdit = $MarginContainer/VBox/ChipNameBox/ChipNameEdit
+	var chip_name := name_edit.text.strip_edges()
+	if chip_name.is_empty():
+		$MarginContainer/VBox/StatusLabel.text = "⚠️ Укажите имя чипа перед сохранением"
+		return
+
+	_blueprint.chip_name = chip_name
 	_blueprint.results = ChipValidatorScript.recalculate(_blueprint)
+	_fill_short_stats(_blueprint)
+
 	var id := new_id()
 	GameState.profile.saved_blueprints[id] = _blueprint
 	EventBus.chip_saved.emit(id)
-	$MarginContainer/VBox/StatusLabel.text = "✅ Чертеж сохранён"
+	$MarginContainer/VBox/StatusLabel.text = "✅ Чип «%s» сохранён" % chip_name
+
+
+## Заполняет краткие характеристики: макс. мощность, потребление, ядра, кэш.
+func _fill_short_stats(bp: ChipBlueprint) -> void:
+	var results := ChipValidatorScript.recalculate(bp)
+	bp.max_power = float(results.get("effective_power", 0.0))
+	bp.watt = float(results.get("watt", 0.0))
+
+	var cores := 0
+	var cache := 0.0
+	for module_id in bp.grid:
+		if str(module_id).is_empty():
+			continue
+		var def := ChipValidatorScript.get_module(module_id)
+		if def == null:
+			continue
+		if def.type == "core":
+			cores += 1
+		elif def.type.begins_with("cache"):
+			cache += def.power
+	bp.core_count = cores
+	bp.cache_volume = cache
 
 
 func new_id() -> String:
@@ -139,7 +271,6 @@ func _refresh() -> void:
 	var results := ChipValidatorScript.recalculate(_blueprint)
 	_blueprint.results = results
 
-	# Тепловая карта для дельта-расчёта
 	var heatmap_values: Array[float] = []
 	var min_heat := INF
 	var max_heat := -INF
@@ -158,7 +289,6 @@ func _refresh() -> void:
 				if h > max_heat: max_heat = h
 				has_modules = true
 
-	# Обновляем ячейки сетки: текст модуля и цвет.
 	for r in GRID_SIZE:
 		for c in GRID_SIZE:
 			var idx := r * GRID_SIZE + c
@@ -176,7 +306,6 @@ func _refresh() -> void:
 				else:
 					panel.modulate = Color.WHITE
 
-	# Панель характеристик.
 	var stats := $MarginContainer/VBox/StatsPanel
 	stats.text = "Мощность: %.1f\nЭнергия: %.1f Вт\nТепло: %.1f (порог 30.0)\nЭфф. мощность: %.1f" % [
 		results.power, results.watt, results.heat, results.effective_power
@@ -186,18 +315,12 @@ func _refresh() -> void:
 
 
 func _heat_delta_color(value: float, min_val: float, max_val: float) -> Color:
-	## Цвет от дельты температуры:
-	## - самая холодная ячейка → жёлтый (Color.YELLOW)
-	## - самая горячая → красный (Color.RED)
-	## - промежуточные → линейная интерполяция
 	if min_val == max_val:
-		# Все ячейки с одинаковой температурой
 		return Color.YELLOW
 	var t := clampf((value - min_val) / (max_val - min_val), 0.0, 1.0)
-	# Жёлтый (1, 1, 0) → Оранжевый (1, 0.5, 0) → Красный (1, 0, 0)
 	if t < 0.5:
-		var t2 := t * 2.0  # 0..1 -> жёлтый -> оранжевый
+		var t2 := t * 2.0
 		return Color(1.0, 1.0 - t2 * 0.5, 0.0)
 	else:
-		var t2 := (t - 0.5) * 2.0  # 0..1 -> оранжевый -> красный
+		var t2 := (t - 0.5) * 2.0
 		return Color(1.0, 0.5 - t2 * 0.5, 0.0)

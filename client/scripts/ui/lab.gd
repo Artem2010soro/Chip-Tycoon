@@ -1,15 +1,21 @@
 extends Control
-## Лаборатория (M5): дерево конечных технологий (GPU/TPU, слоты, размер
-## сетки) и бесконечные исследования. Таймеры считаются по UTC-времени,
+## Лаборатория (M5): две вкладки — «Обычные улучшения» (дерево конечных
+## технологий) и «Бесконечные улучшения». Таймеры считаются по UTC-времени,
 ## старт тратит Деньги и Техноочки, ускорение — Кристаллы.
 
 const LabServiceScript = preload("res://scripts/services/lab_service.gd")
+const HudScript = preload("res://scripts/ui/hud.gd")
 
 
 func _ready() -> void:
 	LabServiceScript.load_config()
+	add_child(HudScript.new())
 	$MarginContainer/VBox/TopBar/BackBtn.pressed.connect(SceneManager.back)
 	$MarginContainer/VBox/ActivePanel/SkipBtn.pressed.connect(_on_skip)
+
+	# Подписи вкладок.
+	$MarginContainer/VBox/Tabs.set_tab_title(0, "🧪  Обычные улучшения")
+	$MarginContainer/VBox/Tabs.set_tab_title(1, "♾️  Бесконечные улучшения")
 
 	# Автообновление таймера раз в секунду.
 	var timer := Timer.new()
@@ -23,7 +29,6 @@ func _ready() -> void:
 
 
 func _on_tick() -> void:
-	# Периодически проверяем завершение активного исследования.
 	Backend.poll_research()
 	_refresh()
 
@@ -31,10 +36,6 @@ func _on_tick() -> void:
 func _refresh() -> void:
 	var profile: PlayerProfile = GameState.profile
 	var now := Time.get_unix_time_from_system()
-
-	$MarginContainer/VBox/CurrencyLabel.text = "💰 %d  |  ⚙️ Техноочки: %d  |  💎 %d" % [
-		profile.money, profile.tech_points, profile.crystals
-	]
 
 	_refresh_active(profile, now)
 	_build_tech_tree(profile)
@@ -67,7 +68,7 @@ func _refresh_active(profile: PlayerProfile, now: float) -> void:
 
 
 func _build_tech_tree(profile: PlayerProfile) -> void:
-	var vbox: VBoxContainer = $MarginContainer/VBox/TechScroll/TechVBox
+	var vbox: VBoxContainer = $MarginContainer/VBox/Tabs/NormalTab/TechVBox
 	for child in vbox.get_children():
 		vbox.remove_child(child)
 		child.queue_free()
@@ -99,7 +100,7 @@ func _build_tech_tree(profile: PlayerProfile) -> void:
 
 
 func _build_endless(profile: PlayerProfile) -> void:
-	var vbox: VBoxContainer = $MarginContainer/VBox/EndlessScroll/EndlessVBox
+	var vbox: VBoxContainer = $MarginContainer/VBox/Tabs/EndlessTab/EndlessVBox
 	for child in vbox.get_children():
 		vbox.remove_child(child)
 		child.queue_free()

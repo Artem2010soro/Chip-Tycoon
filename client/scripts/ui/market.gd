@@ -1,17 +1,19 @@
 extends Control
 ## Рынок (M3): слоты продажи, публикация сохранённых чертежей,
-## кривая устаревания, глобальный тренд и сбор пассивного дохода.
+## кривая устаревания, глобальный тренд и автоматическое начисление
+## пассивного дохода на основной счёт.
 
 const MarketListingScript = preload("res://scripts/models/market_listing.gd")
 const MarketServiceScript = preload("res://scripts/services/market_service.gd")
 const ChipValidatorScript = preload("res://scripts/services/chip_validator.gd")
+const HudScript = preload("res://scripts/ui/hud.gd")
 
 
 func _ready() -> void:
 	MarketServiceScript.load_config()
 	ChipValidatorScript.load_module_db()
+	add_child(HudScript.new())
 	$MarginContainer/VBox/TopBar/BackBtn.pressed.connect(SceneManager.back)
-	$MarginContainer/VBox/CollectBtn.pressed.connect(_on_collect)
 	$MarginContainer/VBox/PublishBtn.pressed.connect(_on_publish)
 	_refresh()
 
@@ -31,10 +33,6 @@ func _refresh() -> void:
 	$MarginContainer/VBox/TrendLabel.text = "📈 Тренд: %s (×%.2f)" % [
 		str(trend.get("name", "—")), float(trend.get("power_multiplier", 1.0))
 	]
-
-	var accumulated := MarketServiceScript.accumulated_income(profile, now)
-	$MarginContainer/VBox/CollectBtn.text = "💵 Собрать доход: %d" % int(accumulated)
-	$MarginContainer/VBox/CollectBtn.disabled = accumulated <= 0.0
 
 	_build_slot_panels(profile, now)
 	_refresh_publish_option(profile)
@@ -67,6 +65,7 @@ func _make_slot_panel(slot: int, profile: PlayerProfile, now: float) -> PanelCon
 	var power := 0.0
 	var modules := 0
 	var income := 0.0
+	var chip_name := listing.blueprint_id
 	if bp != null:
 		var results := ChipValidatorScript.recalculate(bp)
 		power = float(results.get("effective_power", 0.0))
@@ -74,10 +73,12 @@ func _make_slot_panel(slot: int, profile: PlayerProfile, now: float) -> PanelCon
 			if not cell.is_empty():
 				modules += 1
 		income = MarketServiceScript.income_per_min(bp, listing.published_at, now)
+		if not bp.chip_name.is_empty():
+			chip_name = bp.chip_name
 
 	var label := Label.new()
-	label.text = "Слот %d: %d модулей\nМощность %.1f | %.2f/мин\nВозраст %.1f ч" % [
-		slot + 1, modules, power, income, listing.age_hours(now)
+	label.text = "Слот %d: %s (%d модулей)\nМощность %.1f | %.2f/мин\nВозраст %.1f ч" % [
+		slot + 1, chip_name, modules, power, income, listing.age_hours(now)
 	]
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hbox.add_child(label)
@@ -100,7 +101,10 @@ func _refresh_publish_option(profile: PlayerProfile) -> void:
 			continue
 		var bp = profile.saved_blueprints[id]
 		var results := ChipValidatorScript.recalculate(bp)
-		var label := "%s — %.1f" % [_short_id(id), float(results.get("effective_power", 0.0))]
+		var name := id
+		if not bp.chip_name.is_empty():
+			name = "%s [%s]" % [bp.chip_name, bp.chip_type]
+		var label := "%s — %.1f" % [name, float(results.get("effective_power", 0.0))]
 		option.add_item(label)
 		option.set_item_metadata(option.item_count - 1, id)
 
@@ -119,11 +123,6 @@ func _is_published(profile: PlayerProfile, blueprint_id: String) -> bool:
 		if l.blueprint_id == blueprint_id:
 			return true
 	return false
-
-
-func _short_id(id: String) -> String:
-	var parts := id.split("_")
-	return parts[parts.size() - 1] if parts.size() > 0 else id
 
 
 func _find_free_slot(profile: PlayerProfile) -> int:
@@ -150,7 +149,6 @@ func _on_publish() -> void:
 	listing.blueprint_id = blueprint_id
 	listing.published_at = Time.get_unix_time_from_system()
 	profile.market_listings[slot] = listing
-	profile.last_income_claim = Time.get_unix_time_from_system()
 
 	var bp = profile.saved_blueprints[blueprint_id]
 	Backend.publish_chip(bp.to_dict(), Backend.new_request_id())
@@ -163,20 +161,7 @@ func _on_remove(slot: int) -> void:
 	var profile = GameState.profile
 	if profile.market_listings.has(slot):
 		profile.market_listings.erase(slot)
-	profile.last_income_claim = Time.get_unix_time_from_system()
 	_set_status("🗑️ Снято с продажи")
-	_refresh()
-
-
-func _on_collect() -> void:
-	var profile = GameState.profile
-	var res := Backend.collect_income(Backend.new_request_id())
-	if res.get("ok", false):
-		var amount := int(res.get("amount", 0))
-		profile.money += amount
-		profile.last_income_claim = Time.get_unix_time_from_system()
-		EventBus.money_changed.emit(profile.money)
-		_set_status("💵 Собрано: %d" % amount)
 	_refresh()
 
 

@@ -19,7 +19,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = 16
+theme_override_constants/margin_top = 120
 theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 16
 
@@ -58,29 +58,24 @@ text = "🔗 Боттлнек: —"
 layout_mode = 2
 text = "💰 Валовый: +0.0/мин\n⚡ Электричество: -0.0/мин\n📈 Чистая: +0.0/мин"
 
-[node name="CollectBtn" type="Button" parent="MarginContainer/VBox"]
+[node name="RackMiniPanel" type="PanelContainer" parent="MarginContainer/VBox"]
 layout_mode = 2
-text = "💵 Собрать доход ЦОД: 0"
+size_flags_vertical = 3
 
-[node name="InfraVBox" type="VBoxContainer" parent="MarginContainer/VBox"]
+[node name="RackMiniVBox" type="VBoxContainer" parent="MarginContainer/VBox/RackMiniPanel"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="PowerLabel" type="Label" parent="MarginContainer/VBox/InfraVBox"]
+[node name="RackMiniTitle" type="Label" parent="MarginContainer/VBox/RackMiniPanel/RackMiniVBox"]
 layout_mode = 2
-text = "🔌 Энергосеть: 50.0/50.0 Вт (ур. 0)"
+text = "🖥️  Стойки дата-центра"
+horizontal_alignment = 1
 
-[node name="PowerUpgradeBtn" type="Button" parent="MarginContainer/VBox/InfraVBox"]
+[node name="RackMiniGrid" type="GridContainer" parent="MarginContainer/VBox/RackMiniPanel/RackMiniVBox"]
 layout_mode = 2
-text = "🔌 +25 Вт — 250"
-
-[node name="CoolingLabel" type="Label" parent="MarginContainer/VBox/InfraVBox"]
-layout_mode = 2
-text = "❄️ Охлаждение: 60.0 Вт (ур. 0)"
-
-[node name="CoolingUpgradeBtn" type="Button" parent="MarginContainer/VBox/InfraVBox"]
-layout_mode = 2
-text = "❄️ +25 Вт — 200"
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 2
 
 [node name="RacksScroll" type="ScrollContainer" parent="MarginContainer/VBox"]
 layout_mode = 2
@@ -146,6 +141,26 @@ text = "Сумма: 100%"
 [node name="ApplyBtn" type="Button" parent="MarginContainer/VBox/AllocationVBox"]
 layout_mode = 2
 text = "⚖️ Применить распределение"
+
+[node name="InfraVBox" type="VBoxContainer" parent="MarginContainer/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="PowerLabel" type="Label" parent="MarginContainer/VBox/InfraVBox"]
+layout_mode = 2
+text = "🔌 Энергосеть: 50.0/50.0 Вт (ур. 0)"
+
+[node name="PowerUpgradeBtn" type="Button" parent="MarginContainer/VBox/InfraVBox"]
+layout_mode = 2
+text = "🔌 +25 Вт — 250"
+
+[node name="CoolingLabel" type="Label" parent="MarginContainer/VBox/InfraVBox"]
+layout_mode = 2
+text = "❄️ Охлаждение: 60.0 Вт (ур. 0)"
+
+[node name="CoolingUpgradeBtn" type="Button" parent="MarginContainer/VBox/InfraVBox"]
+layout_mode = 2
+text = "❄️ +25 Вт — 200"
 
 [node name="StatusLabel" type="Label" parent="MarginContainer/VBox"]
 layout_mode = 2

@@ -3,12 +3,16 @@ extends Control
 ## лимиты энергосети/охлаждения, системный троттлинг, боттлнек GPU/TPU
 ## от CPU и контроллеров памяти, распределение мощности и экономика.
 ##
+## Лэйаут: верхний HUD — общий, сводка — сверху, миниатюры стоек — по центру,
+## прокачка энергосети/охлаждения — внизу экрана.
+##
 ## Распределение мощности: три взаимозависимых ползунка HSlicer.
 ## Сумма всегда = 100. При изменении одного, остальные пересчитываются
 ## пропорционально. Кнопка "Применить" проверяет, изменились ли значения.
 
 const DatacenterServiceScript = preload("res://scripts/services/datacenter_service.gd")
 const ChipValidatorScript = preload("res://scripts/services/chip_validator.gd")
+const HudScript = preload("res://scripts/ui/hud.gd")
 
 # Предыдущие значения распределения (для проверки изменений)
 var _prev_allocation_farm: int = -1
@@ -22,8 +26,8 @@ var _updating_sliders: bool = false
 func _ready() -> void:
 	DatacenterServiceScript.load_config()
 	ChipValidatorScript.load_module_db()
+	add_child(HudScript.new())
 	$MarginContainer/VBox/TopBar/BackBtn.pressed.connect(SceneManager.back)
-	$MarginContainer/VBox/CollectBtn.pressed.connect(_on_collect)
 	$MarginContainer/VBox/InfraVBox/PowerUpgradeBtn.pressed.connect(_on_upgrade_power)
 	$MarginContainer/VBox/InfraVBox/CoolingUpgradeBtn.pressed.connect(_on_upgrade_cooling)
 	$MarginContainer/VBox/InstallBtn.pressed.connect(_on_install)
@@ -39,7 +43,6 @@ func _ready() -> void:
 
 func _refresh() -> void:
 	var profile: PlayerProfile = GameState.profile
-	var now := Time.get_unix_time_from_system()
 
 	var t := DatacenterServiceScript.system_throttle(profile)
 	var econ := DatacenterServiceScript.economy_per_min(profile)
@@ -76,11 +79,8 @@ func _refresh() -> void:
 		]
 	)
 
-	var accumulated := DatacenterServiceScript.accumulated_income(profile, now)
-	$MarginContainer/VBox/CollectBtn.text = "💵 Собрать доход ЦОД: %d" % int(accumulated)
-	$MarginContainer/VBox/CollectBtn.disabled = accumulated <= 0.0
-
 	_refresh_infrastructure(profile)
+	_build_rack_mini_panels(profile)
 	_build_rack_panels(profile)
 	_refresh_install_option(profile)
 	_refresh_allocation(profile)
@@ -113,6 +113,49 @@ func _refresh_infrastructure(profile: PlayerProfile) -> void:
 	$MarginContainer/VBox/InfraVBox/CoolingUpgradeBtn.disabled = not affordable_cooling
 
 
+## Миниатюры стоек по центру экрана: визуальные серверные блоки с именем чипа.
+func _build_rack_mini_panels(profile: PlayerProfile) -> void:
+	var grid: GridContainer = $MarginContainer/VBox/RackMiniPanel/RackMiniVBox/RackMiniGrid
+	for child in grid.get_children():
+		grid.remove_child(child)
+		child.queue_free()
+
+	for slot in profile.rack_slots:
+		var chip_id = profile.installed_chips.get(slot, null)
+		var panel := PanelContainer.new()
+		var vbox := VBoxContainer.new()
+		vbox.add_theme_constant_override("separation", 4)
+		panel.add_child(vbox)
+
+		var header := Label.new()
+		header.text = "СТОЙКА %d" % (slot + 1)
+		header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vbox.add_child(header)
+
+		# Миниатюра серверов в стойке.
+		var servers := VBoxContainer.new()
+		servers.add_theme_constant_override("separation", 2)
+		vbox.add_child(servers)
+		for row in 4:
+			var unit := Panel.new()
+			unit.custom_minimum_size = Vector2(0, 16)
+			servers.add_child(unit)
+
+		var name_label := Label.new()
+		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		if chip_id == null:
+			name_label.text = "— пусто —"
+		else:
+			var bp = profile.saved_blueprints.get(chip_id, null)
+			if bp != null and not bp.chip_name.is_empty():
+				name_label.text = "%s\n[%s]" % [bp.chip_name, bp.chip_type]
+			else:
+				name_label.text = "[%s]" % str(bp.chip_type if bp != null else "?")
+		vbox.add_child(name_label)
+
+		grid.add_child(panel)
+
+
 func _build_rack_panels(profile: PlayerProfile) -> void:
 	var vbox: VBoxContainer = $MarginContainer/VBox/RacksScroll/RacksVBox
 	for child in vbox.get_children():
@@ -140,14 +183,17 @@ func _make_rack_panel(slot: int, profile: PlayerProfile) -> PanelContainer:
 	var power := 0.0
 	var watt := 0.0
 	var chip_type := "?"
+	var chip_name := str(chip_id)
 	if bp != null:
 		var results := ChipValidatorScript.recalculate(bp)
 		power = float(results.get("effective_power", 0.0))
 		watt = float(results.get("watt", 0.0))
 		chip_type = str(bp.chip_type)
+		if not bp.chip_name.is_empty():
+			chip_name = bp.chip_name
 
 	var label := Label.new()
-	label.text = "Стойка %d: %s\nМощность %.1f | %.1f Вт" % [slot + 1, chip_type, power, watt]
+	label.text = "Стойка %d: %s [%s]\nМощность %.1f | %.1f Вт" % [slot + 1, chip_name, chip_type, power, watt]
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hbox.add_child(label)
 
@@ -169,9 +215,10 @@ func _refresh_install_option(profile: PlayerProfile) -> void:
 			continue
 		var bp = profile.saved_blueprints[id]
 		var results := ChipValidatorScript.recalculate(bp)
-		var label := "%s [%s] — %.1f" % [
-			_short_id(id), str(bp.chip_type), float(results.get("effective_power", 0.0))
-		]
+		var name := id
+		if not bp.chip_name.is_empty():
+			name = "%s [%s]" % [bp.chip_name, bp.chip_type]
+		var label := "%s — %.1f" % [name, float(results.get("effective_power", 0.0))]
 		option.add_item(label)
 		option.set_item_metadata(option.item_count - 1, id)
 
@@ -220,12 +267,10 @@ func _on_farm_slider_changed(value: float) -> void:
 	var defense := int($MarginContainer/VBox/AllocationVBox/DefenseSlider.value)
 	var attack := int($MarginContainer/VBox/AllocationVBox/AttackSlider.value)
 
-	# Вычисляем, сколько остаётся на защиту и атаку
 	var remaining := 100 - new_farm
 	if remaining < 0:
 		remaining = 0
 
-	# Распределяем остаток пропорционально
 	if defense + attack > 0:
 		var ratio := float(defense) / float(defense + attack)
 		var new_defense := int(round(remaining * ratio))
@@ -253,7 +298,6 @@ func _on_defense_slider_changed(value: float) -> void:
 	if remaining < 0:
 		remaining = 0
 
-	# Распределяем остаток между фармом и атакой пропорционально
 	if farm + attack > 0:
 		var ratio := float(farm) / float(farm + attack)
 		var new_farm := int(round(remaining * ratio))
@@ -281,7 +325,6 @@ func _on_attack_slider_changed(value: float) -> void:
 	if remaining < 0:
 		remaining = 0
 
-	# Распределяем остаток между фармом и защитой пропорционально
 	if farm + defense > 0:
 		var ratio := float(farm) / float(farm + defense)
 		var new_farm := int(round(remaining * ratio))
@@ -309,11 +352,6 @@ func _is_installed(profile: PlayerProfile, blueprint_id: String) -> bool:
 		if str(profile.installed_chips[slot]) == blueprint_id:
 			return true
 	return false
-
-
-func _short_id(id: String) -> String:
-	var parts := id.split("_")
-	return parts[parts.size() - 1] if parts.size() > 0 else id
 
 
 func _find_free_rack_slot(profile: PlayerProfile) -> int:
@@ -351,18 +389,6 @@ func _on_remove(slot: int) -> void:
 	_refresh()
 
 
-func _on_collect() -> void:
-	var profile = GameState.profile
-	var res := Backend.collect_dc_income(Backend.new_request_id())
-	if res.get("ok", false):
-		var amount := int(res.get("amount", 0))
-		profile.money += amount
-		profile.last_dc_claim = Time.get_unix_time_from_system()
-		EventBus.money_changed.emit(profile.money)
-		_set_status("💵 Собрано с ЦОД: %d" % amount)
-	_refresh()
-
-
 func _on_upgrade_power() -> void:
 	var res := Backend.upgrade_power(Backend.new_request_id())
 	if res.get("ok", false):
@@ -386,7 +412,6 @@ func _on_apply_allocation() -> void:
 	var defense: int = int($MarginContainer/VBox/AllocationVBox/DefenseSlider.value)
 	var attack: int = int($MarginContainer/VBox/AllocationVBox/AttackSlider.value)
 
-	# Проверка: изменились ли значения с прошлого раза
 	if farm == _prev_allocation_farm and defense == _prev_allocation_defense and attack == _prev_allocation_attack:
 		_set_status("⚖️ Распределение не изменилось")
 		return

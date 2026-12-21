@@ -19,7 +19,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = 16
+theme_override_constants/margin_top = 120
 theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 16
 
@@ -46,6 +46,39 @@ horizontal_alignment = 1
 layout_mode = 2
 toggle_mode = true
 text = "🌡 Тепловизор"
+
+[node name="TypeSelectPanel" type="PanelContainer" parent="MarginContainer/VBox"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="TypeSelectVBox" type="VBoxContainer" parent="MarginContainer/VBox/TypeSelectPanel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="TypeSelectTitle" type="Label" parent="MarginContainer/VBox/TypeSelectPanel/TypeSelectVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 44
+text = "Выберите тип чипа"
+horizontal_alignment = 1
+
+[node name="TypeButtons" type="HBoxContainer" parent="MarginContainer/VBox/TypeSelectPanel/TypeSelectVBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 24
+
+[node name="ChipNameBox" type="HBoxContainer" parent="MarginContainer/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ChipNameLabel" type="Label" parent="MarginContainer/VBox/ChipNameBox"]
+layout_mode = 2
+text = "Имя чипа:"
+
+[node name="ChipNameEdit" type="LineEdit" parent="MarginContainer/VBox/ChipNameBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Обязательное имя чипа"
 
 [node name="GridContainer" type="GridContainer" parent="MarginContainer/VBox"]
 layout_mode = 2
@@ -78,4 +111,4 @@ layout_mode = 2
 [node name="SaveBtn" type="Button" parent="MarginContainer/VBox/BottomBar"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "💾  Сохранить чертёж"
+text = "💾  Сохранить чип"
