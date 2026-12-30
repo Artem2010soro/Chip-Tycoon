@@ -1,0 +1,26 @@
+@warning_ignore_start("unused_signal")
+extends Node
+## Глобальная шина событий UI и состояния (Autoload: EventBus).
+
+enum TabId {
+	MARKET = 0,
+	CHIP_DESIGNER = 1,
+	DATACENTER = 2,
+	LABORATORY = 3,
+	PVP = 4,
+	CLANS = 5,
+}
+
+signal state_bootstrapped(state: Dictionary)
+signal currencies_updated(currencies: Dictionary)
+signal economy_updated(economy: Dictionary)
+signal profile_updated(profile: Dictionary)
+signal settings_updated(settings: Dictionary)
+
+signal tab_requested(tab_id: int)
+signal tab_changed(tab_id: int)
+signal tab_badge_changed(tab_key: String, badge_color_key: String)
+
+signal modal_requested(modal_id: String, payload: Dictionary)
+signal modal_closed(modal_id: String)
+signal power_saving_changed(enabled: bool)
