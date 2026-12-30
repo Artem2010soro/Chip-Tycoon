@@ -1,4 +1,4 @@
-name: Build Android APK & Release
+name: Build Android APK & Publish GitHub Release
 
 on:
   push:
@@ -8,6 +8,15 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Опциональный тег релиза (например v0.1.0-dev.3) для ручной публикации в GitHub Releases"
+        required: false
+        default: ""
+
+concurrency:
+  group: apk-build-release
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -17,8 +26,8 @@ env:
   GODOT_RELEASE: "4.8-stable"
 
 jobs:
-  build-android-apk:
-    name: Smoke Tests & Export Android APK
+  build-and-release-apk:
+    name: Smoke Tests, Build APK & Publish Release
     runs-on: ubuntu-latest
 
     steps:
@@ -32,13 +41,18 @@ jobs:
           java-version: "17"
 
       - name: Cache Godot 4.8 binary and export templates
-        id: cache-godot
         uses: actions/cache@v4
         with:
           path: |
             ~/.cache/godot-ci
             ~/.local/share/godot/export_templates
           key: godot-${{ env.GODOT_RELEASE }}-linux-templates-v1
+
+      - name: Cache persistent dev signing keystore (preserves APK update compatibility)
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/ci-persistent-dev.keystore
+          key: chiptycoon-persistent-dev-keystore-v1
 
       - name: Install Godot 4.8 Headless & Export Templates
         run: |
@@ -60,80 +74,165 @@ jobs:
           fi
           godot --version
 
-      - name: Configure Android SDK 36, Debug Keystore & Godot Editor Settings
+      - name: Configure Android SDK 36, Signing Keystore & Godot Editor Settings
+        env:
+          CUSTOM_KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          CUSTOM_KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          CUSTOM_KS_ALIAS: ${{ secrets.ANDROID_KEYALIAS_NAME }}
         run: |
-          if [ -x "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" ]; then
-            yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "build-tools;36.1.0" "platforms;android-36" >/dev/null || true
-          fi
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          for SDKM in "${SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" "$(command -v sdkmanager 2>/dev/null)" "${SDK_ROOT}/tools/bin/sdkmanager"; do
+            if [ -n "${SDKM}" ] && [ -x "${SDKM}" ]; then
+              yes | "${SDKM}" --sdk_root="${SDK_ROOT}" "cmdline-tools;latest" "platform-tools" "build-tools;36.1.0" "platforms;android-36" >/dev/null || true
+              break
+            fi
+          done
+
           mkdir -p ~/.android ~/.config/godot
-          if [ ! -f ~/.android/debug.keystore ]; then
-            keytool -genkeypair -v \
-              -storetype PKCS12 \
-              -keystore ~/.android/debug.keystore \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
+          if [ -n "${CUSTOM_KS_B64}" ]; then
+            echo "${CUSTOM_KS_B64}" | base64 --decode > ~/.android/active.keystore
+            KS_PATH="$HOME/.android/active.keystore"
+            KS_USER="${CUSTOM_KS_ALIAS:-androiddebugkey}"
+            KS_PASS="${CUSTOM_KS_PASS:-android}"
+          else
+            if [ ! -f ~/.android/ci-persistent-dev.keystore ]; then
+              keytool -genkeypair -v \
+                -storetype PKCS12 \
+                -keystore ~/.android/ci-persistent-dev.keystore \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=ChipTycoon CI Dev,O=Android,C=US"
+            fi
+            KS_PATH="$HOME/.android/ci-persistent-dev.keystore"
+            KS_USER="androiddebugkey"
+            KS_PASS="android"
           fi
+
+          echo "KS_PATH=${KS_PATH}" >> "$GITHUB_ENV"
+          echo "KS_USER=${KS_USER}" >> "$GITHUB_ENV"
+          echo "KS_PASS=${KS_PASS}" >> "$GITHUB_ENV"
 
           for SETTINGS_FILE in ~/.config/godot/editor_settings-4.8.tres ~/.config/godot/editor_settings-4.tres; do
             printf '%s\n' \
               '[gd_resource type="EditorSettings" format=3]' \
               '' \
               '[resource]' \
-              "export/android/debug_keystore = \"$HOME/.android/debug.keystore\"" \
-              'export/android/debug_keystore_user = "androiddebugkey"' \
-              'export/android/debug_keystore_pass = "android"' \
+              "export/android/debug_keystore = \"${KS_PATH}\"" \
+              "export/android/debug_keystore_user = \"${KS_USER}\"" \
+              "export/android/debug_keystore_pass = \"${KS_PASS}\"" \
               "export/android/java_sdk_path = \"$JAVA_HOME\"" \
-              "export/android/android_sdk_path = \"${ANDROID_HOME:-$ANDROID_SDK_ROOT}\"" \
+              "export/android/android_sdk_path = \"${SDK_ROOT}\"" \
               > "${SETTINGS_FILE}"
           done
 
-      - name: Import Project & Run Headless Smoke Tests
+      - name: Import Project & Run All Headless Smoke Tests
         run: |
           godot --headless --path client --import
           godot --headless --path client res://src/tests/stage0_smoke_test.tscn
           godot --headless --path client res://src/tests/stage1_smoke_test.tscn
+          godot --headless --path client res://src/tests/stage1_updater_smoke_test.tscn
 
-      - name: Export Signed Android APK
+      - name: Stamp Version, Export Signed APK & Generate update-manifest.json
         id: export-apk
         run: |
           mkdir -p builds/android
+          INPUT_TAG="${{ github.event.inputs.release_tag }}"
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            VER="${GITHUB_REF#refs/tags/v}"
+            TAG_NAME="${GITHUB_REF#refs/tags/}"
+            SHOULD_RELEASE="true"
+          elif [[ -n "${INPUT_TAG}" ]]; then
+            TAG_NAME="${INPUT_TAG}"
+            [[ "${TAG_NAME}" != v* ]] && TAG_NAME="v${TAG_NAME}"
+            SHOULD_RELEASE="true"
           else
-            VER=$(grep -oP 'config/version="\K[^"]+' client/project.godot)
+            RAW_VER=$(grep -oP 'config/version="\K[^"]+' client/project.godot)
+            TAG_NAME="v${RAW_VER}"
+            SHOULD_RELEASE="true"
           fi
-          APK_FILE="builds/android/ChipTycoon-v${VER}.apk"
-          GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.android/debug.keystore" \
-          GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey" \
-          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android" \
-          godot --headless --path client --export-debug "Android" "../${APK_FILE}"
+
+          VER="${TAG_NAME#v}"
+          VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))
+
+          sed -i "s|^config/version=.*|config/version=\"${VER}\"|" client/project.godot
+          sed -i "s|^version/code=.*|version/code=${VERSION_CODE}|" client/export_presets.cfg
+          sed -i "s|^version/name=.*|version/name=\"${VER}\"|" client/export_presets.cfg
+
+          APK_NAME="ChipTycoon-v${VER}.apk"
+          APK_FILE="builds/android/${APK_NAME}"
+
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH="${KS_PATH}" \
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER="${KS_USER}" \
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="${KS_PASS}" \
+          godot --headless --path client --export-debug "Android" "${GITHUB_WORKSPACE}/${APK_FILE}"
 
           test -f "${APK_FILE}"
-          ls -lh "${APK_FILE}"
-          echo "apk_path=${APK_FILE}" >> "$GITHUB_OUTPUT"
-          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          APK_SHA256=$(sha256sum "${APK_FILE}" | awk '{print $1}')
+          APK_SIZE=$(stat -c%s "${APK_FILE}")
+
           if [[ "${VER}" == *"-"* ]]; then
-            echo "is_prerelease=true" >> "$GITHUB_OUTPUT"
+            CHANNEL="dev"
+            IS_PRERELEASE="true"
           else
-            echo "is_prerelease=false" >> "$GITHUB_OUTPUT"
+            CHANNEL="stable"
+            IS_PRERELEASE="false"
           fi
 
-      - name: Upload APK Build Artifact
+          MANIFEST_FILE="builds/android/update-manifest.json"
+          python3 -c "import json,sys,time; ver,tag,vcode,ch,apk,sha,sz,repo,out=sys.argv[1:]; json.dump({'version':ver,'tag':tag,'version_code':int(vcode),'channel':ch,'apk_name':apk,'apk_url':f'https://github.com/{repo}/releases/download/{tag}/{apk}','apk_sha256':sha,'apk_size_bytes':int(sz),'published_utc':int(time.time()),'release_notes':f'Автоматическая сборка GitHub Actions ({tag}, канал {ch}).'},open(out,'w',encoding='utf-8'),ensure_ascii=False,indent=2)" "${VER}" "${TAG_NAME}" "${VERSION_CODE}" "${CHANNEL}" "${APK_NAME}" "${APK_SHA256}" "${APK_SIZE}" "${GITHUB_REPOSITORY}" "${MANIFEST_FILE}"
+
+          cat "${MANIFEST_FILE}"
+          echo "apk_path=${APK_FILE}" >> "$GITHUB_OUTPUT"
+          echo "manifest_path=${MANIFEST_FILE}" >> "$GITHUB_OUTPUT"
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
+          echo "channel=${CHANNEL}" >> "$GITHUB_OUTPUT"
+          echo "is_prerelease=${IS_PRERELEASE}" >> "$GITHUB_OUTPUT"
+          echo "should_release=${SHOULD_RELEASE}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK & Manifest to Workflow Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ChipTycoon-v${{ steps.export-apk.outputs.version }}-android-apk
-          path: ${{ steps.export-apk.outputs.apk_path }}
+          name: ChipTycoon-v${{ steps.export-apk.outputs.version }}-android
+          path: |
+            ${{ steps.export-apk.outputs.apk_path }}
+            ${{ steps.export-apk.outputs.manifest_path }}
 
-      - name: Publish GitHub Release with APK (on v* tags)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish Versioned GitHub Release with APK & Manifest
+        if: steps.export-apk.outputs.should_release == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          name: "Chip Tycoon Simulator v${{ steps.export-apk.outputs.version }}"
+          tag_name: ${{ steps.export-apk.outputs.tag_name }}
+          name: "Chip Tycoon Simulator ${{ steps.export-apk.outputs.tag_name }}"
           prerelease: ${{ steps.export-apk.outputs.is_prerelease == 'true' }}
           generate_release_notes: true
-          files: ${{ steps.export-apk.outputs.apk_path }}
+          files: |
+            ${{ steps.export-apk.outputs.apk_path }}
+            ${{ steps.export-apk.outputs.manifest_path }}
+
+      - name: Update Rolling Channel Pointer Release (channel-dev / channel-stable)
+        if: steps.export-apk.outputs.should_release == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          CH_TAG="channel-${{ steps.export-apk.outputs.channel }}"
+          MANIFEST="${{ steps.export-apk.outputs.manifest_path }}"
+          VER="${{ steps.export-apk.outputs.version }}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -fa "${CH_TAG}" -m "Rolling ${CH_TAG} pointer -> v${VER}"
+          git push --force origin "refs/tags/${CH_TAG}"
+
+          if gh release view "${CH_TAG}" >/dev/null 2>&1; then
+            gh release upload "${CH_TAG}" "${MANIFEST}" --clobber
+            gh release edit "${CH_TAG}" --title "Update Channel Pointer (${CH_TAG} -> v${VER})" --prerelease
+          else
+            gh release create "${CH_TAG}" "${MANIFEST}" \
+              --title "Update Channel Pointer (${CH_TAG} -> v${VER})" \
+              --notes "Автоматический указатель актуальной версии канала ${CH_TAG} для внутриигровой системы обновления." \
+              --prerelease
+          fi

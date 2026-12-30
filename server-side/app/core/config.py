@@ -3,7 +3,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     app_name: str = "Chip Tycoon Simulator API"
-    app_version: str = "0.1.0-dev.2"
+    app_version: str = "0.1.0-dev.3"
     app_env: str = "development"
     api_v1_prefix: str = "/api/v1"
     gzip_minimum_size: int = 512

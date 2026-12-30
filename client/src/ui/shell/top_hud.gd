@@ -11,6 +11,7 @@ var _tech_node_label: Label
 var _rate_caption_label: Label
 var _net_rate_label: Label
 var _money_label: Label
+var _update_badge_btn: Button
 
 
 func _ready() -> void:
@@ -114,6 +115,19 @@ func _build_ui() -> void:
 	_net_rate_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	center_col.add_child(_net_rate_label)
 
+	_update_badge_btn = Button.new()
+	_update_badge_btn.visible = false
+	_update_badge_btn.text = "⬆ ОБНОВИТЬ"
+	_update_badge_btn.custom_minimum_size = Vector2(148, 38)
+	_update_badge_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_update_badge_btn.add_theme_font_size_override("font_size", 17)
+	ThemeApplier.apply_button_styles(_update_badge_btn, UiPalette.ACCENT_EMERALD_BRIGHT, UiPalette.ACCENT_EMERALD, UiPalette.TEXT_ON_EMERALD, 18, 1, 12, 4)
+	_update_badge_btn.pressed.connect(func():
+		AudioHaptics.tap_feedback()
+		EventBus.modal_requested.emit("update", {})
+	)
+	center_col.add_child(_update_badge_btn)
+
 	# 4. Капсульная кнопка Баланса и Магазина (справа)
 	var wallet_btn := Button.new()
 	wallet_btn.custom_minimum_size = Vector2(296, 94)
@@ -161,6 +175,7 @@ func _connect_signals() -> void:
 	EventBus.currencies_updated.connect(_on_currencies_updated)
 	EventBus.economy_updated.connect(_on_economy_updated)
 	EventBus.power_saving_changed.connect(func(_enabled: bool): _on_economy_updated(GameState.economy))
+	EventBus.update_state_changed.connect(_on_update_state_changed)
 
 
 func _refresh_all() -> void:
@@ -211,3 +226,16 @@ func _on_avatar_pressed() -> void:
 func _on_wallet_pressed() -> void:
 	AudioHaptics.tap_feedback()
 	EventBus.modal_requested.emit("shop", {})
+
+
+func _on_update_state_changed(snap: Dictionary) -> void:
+	if _update_badge_btn == null:
+		return
+	var has_new := int(snap.get("status", 0)) == UpdateService.Status.UPDATE_AVAILABLE
+	_update_badge_btn.visible = has_new
+	if has_new:
+		var rver := str(snap.get("remote_release", {}).get("version", ""))
+		_update_badge_btn.text = "⬆ v" + rver
+		_tech_node_label.visible = false
+	else:
+		_tech_node_label.visible = true

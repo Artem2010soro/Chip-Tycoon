@@ -25,3 +25,7 @@ signal tab_badge_changed(tab_key: String, badge_color_key: String)
 signal modal_requested(modal_id: String, payload: Dictionary)
 signal modal_closed(modal_id: String)
 signal power_saving_changed(enabled: bool)
+
+signal update_state_changed(state_snapshot: Dictionary)
+signal update_available(remote_info: Dictionary)
+signal update_download_progress(downloaded_bytes: int, total_bytes: int, percent: float)

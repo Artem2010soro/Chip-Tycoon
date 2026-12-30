@@ -2,12 +2,12 @@
 
 В данном реестре ведутся все пользовательские истории (**User Stories / US**), детализирующие шаги из [docs/ROADMAP.md](../ROADMAP.md). Каждая задача отслеживается с журналом статуса разработки (`Status Log`) и проверкой реального подключения в рантайме.
 
-### Срез статусов эпиков (аудит кода 2026-12-30, `v0.1.0-dev.1`)
+### Срез статусов эпиков (аудит кода 2026-12-30, `v0.1.0-dev.3`)
 
 | Эпик | Фаза ROADMAP | Статус | Вердикт аудита |
 |---|---|---|---|
 | [Epic 0](epic-0/epic-0-foundation-shell-api.md) | Фаза 0 | ✅ Completed | `AppShell`, `TopHud`, 6 вкладок `BottomNavBar`, `UiPalette`, `NumberFormatter`, `LocalMockGateway`, FastAPI `/health` + `/api/v1/ping` и smoke-тест подключены |
-| [Epic 1](epic-1/epic-1-ui-kit-and-modals.md) | Фаза 1 | ✅ Completed | UI-Kit (7 виджетов), `ProfileModal`, `LeaderboardsModal` (4 рейтинга), `SettingsModal`, `ShopQuestsModal` и схемы/стабы FastAPI `profile.py` подключены |
+| [Epic 1](epic-1/epic-1-ui-kit-and-modals.md) | Фаза 1 | ✅ Completed | UI-Kit (7 виджетов), `ProfileModal`, `LeaderboardsModal` (4 рейтинга), `SettingsModal`, `ShopQuestsModal`, `UpdateModal` + `UpdateService` (самообновление APK с GitHub) и схемы FastAPI `profile.py` подключены |
 | [Epic 2](epic-2/epic-2-six-game-screens.md) | Фаза 2 | 📝 Planned | Полная UI-верстка 6 экранов (`ЦОД`, `Чипы`, `Лаба`, `Рынок`, `PvP`, `Кланы`) + все Pydantic-схемы |
 | [Epic 3](epic-3/epic-3-core-math-and-simulation.md) | Фаза 3 | 📝 Planned | Математика чипов/тепла (+ паритет `chip_validator.py`), Рынок 24ч, боттлнеки ЦОД и дерево Лаборатории |
 | [Epic 4](epic-4/epic-4-pvp-clans-and-monetization.md) | Фаза 4 | 📝 Planned | PvP-взломы с эксплойтами, Клановый ЦОД до 20 чел. и сундуки Топ-3, 5 точек Rewarded Ads |
@@ -46,6 +46,7 @@
 | **Шаг 1.1** | UI-Kit компонентов (`TechPanel`, `UpgradeCard`, `SegmentedTabs`, `TechSlider`) | **US-101** | [Epic 1](epic-1/epic-1-ui-kit-and-modals.md) | ✅ | [us-101-ui-kit-components.md](epic-1/us-101-ui-kit-components.md) |
 | **Шаг 1.2** | Модальные окна Профиля (8 статов) и Таблиц лидеров (4 рейтинга) | **US-102** | [Epic 1](epic-1/epic-1-ui-kit-and-modals.md) | ✅ | [us-102-profile-and-leaderboards.md](epic-1/us-102-profile-and-leaderboards.md) |
 | **Шаг 1.3** | Модальные окна Настроек, Магазина/Заданий и схемы `schemas/profile.py` | **US-103** | [Epic 1](epic-1/epic-1-ui-kit-and-modals.md) | ✅ | [us-103-settings-shop-and-dto.md](epic-1/us-103-settings-shop-and-dto.md) |
+| **Шаг 1.4** | CI-сборка APK в GitHub Releases и внутриигровое обновление `user://updates/` | **US-104** | [Epic 1](epic-1/epic-1-ui-kit-and-modals.md) | ✅ | [us-104-github-apk-self-updater.md](epic-1/us-104-github-apk-self-updater.md) |
 | **Шаг 2.1** | Полный UI экрана Дата-центра / ЦОД (мнемосхема стоек, PSU, кулеры, баланс) | **US-201** | [Epic 2](epic-2/epic-2-six-game-screens.md) | 📝 | Создаётся при старте Epic 2 по [TEMPLATE.md](TEMPLATE.md) |
 | **Шаг 2.2** | Полный UI Конструктора чипов (`CPU/GPU/TPU`, сетка, режим «Тепловизор») | **US-202** | [Epic 2](epic-2/epic-2-six-game-screens.md) | 📝 | Создаётся при старте Epic 2 по [TEMPLATE.md](TEMPLATE.md) |
 | **Шаг 2.3** | Полный UI экранов Лаборатории (слоты таймеров) и Рынка (тренд + кривая 24ч) | **US-203** | [Epic 2](epic-2/epic-2-six-game-screens.md) | 📝 | Создаётся при старте Epic 2 по [TEMPLATE.md](TEMPLATE.md) |

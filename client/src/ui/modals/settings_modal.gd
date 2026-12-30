@@ -18,6 +18,7 @@ var _cloud_status_lbl: Label
 var _cloud_btn: Button
 var _player_id_lbl: Label
 var _copy_btn: Button
+var _update_btn: Button
 
 
 func _init() -> void:
@@ -27,6 +28,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	EventBus.settings_updated.connect(func(_s: Dictionary): refresh_view())
+	EventBus.update_state_changed.connect(func(_snap: Dictionary): _refresh_update_btn())
 	refresh_view()
 
 
@@ -75,6 +77,7 @@ func refresh_view() -> void:
 	_cloud_btn.text = "АКТИВНО" if cloud_on else "ПОДКЛЮЧИТЬ"
 
 	_player_id_lbl.text = str(GameState.profile.get("player_id", "cxvErZf4qtQ33aAMbbjuVb6dcp8s"))
+	_refresh_update_btn()
 
 
 func _build_settings_ui() -> void:
@@ -242,8 +245,17 @@ func _build_settings_ui() -> void:
 	_copy_btn.pressed.connect(_on_copy_player_id)
 	id_row.add_child(_copy_btn)
 
-	# Футер версии приложения
-	var ver_str := str(ProjectSettings.get_setting("application/config/version", "0.1.0-dev.1"))
+	# Кнопка проверки и установки обновлений с GitHub + версия приложения
+	_update_btn = Button.new()
+	_update_btn.custom_minimum_size = Vector2(0, 74)
+	_update_btn.add_theme_font_size_override("font_size", 21)
+	_update_btn.pressed.connect(func():
+		AudioHaptics.tap_feedback()
+		EventBus.modal_requested.emit("update", {"return_to": "settings"})
+	)
+	content_vbox.add_child(_update_btn)
+
+	var ver_str := str(ProjectSettings.get_setting("application/config/version", "0.1.0-dev.2"))
 	var ver_lbl := Label.new()
 	ver_lbl.text = "ВЕРСИЯ %s" % ver_str
 	ver_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -327,3 +339,15 @@ func _on_copy_player_id() -> void:
 	if not pid.is_empty():
 		DisplayServer.clipboard_set(pid)
 	_copy_btn.text = "✓ СКОПИРОВАНО"
+
+
+func _refresh_update_btn() -> void:
+	if _update_btn == null:
+		return
+	if UpdateService.status == UpdateService.Status.UPDATE_AVAILABLE:
+		var rver := str(UpdateService.remote_release.get("version", ""))
+		_update_btn.text = "⬆ ДОСТУПНО ОБНОВЛЕНИЕ v%s" % rver
+		ThemeApplier.apply_button_styles(_update_btn, UiPalette.ACCENT_EMERALD_BRIGHT, UiPalette.ACCENT_EMERALD, UiPalette.TEXT_ON_EMERALD, 18, 2)
+	else:
+		_update_btn.text = "⟳ ОБНОВЛЕНИЕ ИГРЫ (GITHUB)"
+		ThemeApplier.apply_button_styles(_update_btn, UiPalette.ACCENT_CYAN_DIM, UiPalette.ACCENT_CYAN, UiPalette.ACCENT_CYAN, 18, 2)

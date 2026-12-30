@@ -5,6 +5,13 @@
 
 ## [Unreleased]
 
+## [0.1.0-dev.3] - 2026-12-30
+
+### Автосборка APK в GitHub Actions и внутриигровое самообновление с GitHub (`US-104`)
+- **Feat:** Реализована внутриигровая система обновления с GitHub Releases (`UpdateService`, `UpdateCacheStore`, `GithubReleaseParser`, `SemVer`, `AndroidApkInstaller`): проверка каналов `dev` / `stable` через CDN-манифест `update-manifest.json` с фолбэком на GitHub Releases API, потоковая загрузка нового `.apk` в системную директорию игры `user://updates/` с проверкой размера и `SHA-256`, запуск системного установщика Android через встроенный `androidx.core.content.FileProvider` (`filesRoot`) и автоматическое удаление установочного `.apk` после установки, отмены или очистки.
+- **UI/UX:** Добавлены сервисное модальное окно `UpdateModal` (`modal_id = "update"` — переключатель канала `DEV` / `STABLE`, сравнение текущей и доступной версии, прогресс-бар скачивания в МБ, кнопка установки / выдачи разрешения `REQUEST_INSTALL_PACKAGES` и очистки кэша), кнопка перехода к обновлению в `SettingsModal` и автоматический бейдж `⬆ vX.Y.Z` в `TopHud`.
+- **Build/CI:** Расширен пайплайн `.github/workflows/build-release.yml` — установка Android SDK 36 и кэшируемого ключа подписи APK (для совместимости обновлений поверх установленной игры), прогон всех 3 headless smoke-тестов (`stage0_smoke_test`, `stage1_smoke_test`, `stage1_updater_smoke_test`), сборка `ChipTycoon-v*.apk`, генерация `update-manifest.json` (`SHA-256`) и автоматическая выгрузка артефактов в версионный GitHub Release и указатели каналов `channel-dev` / `channel-stable`.
+
 ## [0.1.0-dev.2] - 2026-12-30
 
 ### Этап 1 — UI-Kit, сервисные модальные окна, инженерная документация и Android-экспорт

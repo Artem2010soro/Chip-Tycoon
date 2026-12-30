@@ -1,51 +1,54 @@
-# Релизные каналы и сборка в GitHub Actions (CI / Release)
+# Релизные каналы, сборка APK в GitHub Actions и система самообновления (CI / Release)
 
-Документ описывает модель версионирования, ветвления и автоматической сборки **Chip Tycoon Simulator** в репозитории https://github.com/Artem2010soro/Chip-Tycoon.git.
+Документ описывает модель версионирования, автоматической сборки `.apk` в GitHub Actions и внутриигрового самообновления **Chip Tycoon Simulator** из репозитория https://github.com/Artem2010soro/Chip-Tycoon.git.
 
 ---
 
 ## 1. Каналы релизов и схема версий (SemVer 2.0.0)
 
-| Канал | Ветка / Триггер | Формат SemVer | Формат в `pyproject.toml` (PEP 440) | Назначение |
+| Канал | Ветка / Триггер | Формат SemVer | Формат в `pyproject.toml` (PEP 440) | Указатель канала в GitHub Releases |
 |---|---|---|---|---|
-| **dev** | Ветка `dev`, теги `v0.Y.0-dev.N` | `0.1.0-dev.1`, `0.1.0-dev.2` | `0.1.0.dev1`, `0.1.0.dev2` | Промежуточные срезы этапов разработки, внутренние тесты UI и механик |
-| **rc** | Теги `vX.Y.Z-rc.N` | `0.2.0-rc.1`, `1.0.0-rc.1` | `0.2.0rc1`, `1.0.0rc1` | Предрелизные кандидаты перед слиянием этапа в `main` или выкладкой в сторы |
-| **stable** | Ветка `main`, теги `vX.Y.Z` | `0.1.0`, `0.2.0` … `1.0.0` | `0.1.0`, `0.2.0` … `1.0.0` | Завершённые стабильные этапы и публичные релизы Google Play / App Store |
+| **dev** | Ветка `dev`, теги `v0.Y.0-dev.N` / `vX.Y.Z-rc.N` | `0.1.0-dev.3`, `0.2.0-rc.1` | `0.1.0.dev3`, `0.2.0rc1` | `channel-dev` (`update-manifest.json`) |
+| **stable** | Ветка `main`, теги `vX.Y.Z` | `0.1.0`, `0.2.0` … `1.0.0` | `0.1.0`, `0.2.0` … `1.0.0` | `channel-stable` (`update-manifest.json`) |
 
 ### Четыре синхронизируемые точки версии
 При каждом изменении версии обновляются **одновременно**:
-1. `client/project.godot` → `config/version="0.1.0-dev.1"`
-2. `server-side/app/core/config.py` → `app_version: str = "0.1.0-dev.1"`
-3. `server-side/pyproject.toml` → `version = "0.1.0.dev1"` *(PEP 440 эквивалент для `setuptools`)*
-4. `CHANGELOG.md` → заголовок `## [0.1.0-dev.1] - YYYY-MM-DD`
+1. `client/project.godot` → `config/version="0.1.0-dev.3"` (+ `client/export_presets.cfg` → `version/name`)
+2. `server-side/app/core/config.py` → `app_version: str = "0.1.0-dev.3"`
+3. `server-side/pyproject.toml` → `version = "0.1.0.dev3"` *(PEP 440 эквивалент для `setuptools`)*
+4. `CHANGELOG.md` → заголовок `## [0.1.0-dev.3] - YYYY-MM-DD`
 
 ---
 
-## 2. Целевой пайплайн GitHub Actions
+## 2. Рабочий пайплайн `.github/workflows/build-release.yml`
 
 ```text
-push / PR в dev или main
-  ├──► job: verify-semver        (проверка синхронности версий и лимита ≤400 строк)
-  ├──► job: client-headless-test (ubuntu-latest: godot 4.8 --import + smoke tests)
-  └──► job: server-test-docker   (ubuntu-latest: pytest + сборка Dockerfile с postgres/redis)
-
-git tag v*.*.*
-  ├──► job: export-android       (ubuntu-latest: JDK 17 + Godot 4.8 -> .apk / .aab артефакт)
-  ├──► job: export-windows       (ubuntu-latest: кросс-экспорт десктопного превью .zip)
-  ├──► job: export-ios           (macos-latest: Xcode -> подписанный .ipa при наличии Apple Secrets)
-  └──► job: publish-release      (прикрепление бинарных артефактов к GitHub Release + образ в GHCR)
+push в dev / main, тег v*.*.* или ручной workflow_dispatch
+  ├──► JDK 17 + Godot 4.8 Headless + Export Templates (кэш actions/cache)
+  ├──► Android SDK 36 (cmdline-tools;latest, platform-tools, build-tools;36.1.0, platforms;android-36)
+  ├──► Постоянный ключ подписи APK (secrets.ANDROID_KEYSTORE_BASE64 или кэшируемый ci-persistent-dev.keystore)
+  ├──► Headless Smoke Tests: stage0_smoke_test + stage1_smoke_test + stage1_updater_smoke_test
+  ├──► Сборка подписанного ChipTycoon-v<VER>.apk (versionCode = 100 + GITHUB_RUN_NUMBER)
+  ├──► Генерация update-manifest.json (version, version_code, channel, apk_url, apk_sha256, apk_size_bytes)
+  ├──► Публикация APK + update-manifest.json в GitHub Release v<VER>
+  └──► Обновление указателя канала channel-dev / channel-stable свежим update-manifest.json
 ```
+
+### Совместимость цифровой подписи при обновлении поверх игры
+Android разрешает установку новой версии поверх установленного пакета (`com.artem2010soro.chiptycoon`) только при совпадении сертификата подписи и `versionCode >= текущего`. В GitHub Actions ключ `ci-persistent-dev.keystore` сохраняется между запусками через `actions/cache` (либо берётся из `secrets.ANDROID_KEYSTORE_BASE64`), а `version/code` монотонно растёт как `100 + GITHUB_RUN_NUMBER`.
 
 ---
 
-## 3. Подготовка к мобильному экспорту в CI
+## 3. Архитектура внутриигрового самообновления с GitHub (`US-104`)
 
-1. **Файлы пресетов экспорта Godot 4:**
-   * `client/export_presets.cfg` **хранится в Git** (содержит конфигурацию разрешений экрана, архитектур `arm64-v8a` и пакета приложения без секретных паролей).
-   * `client/export_credentials.cfg` **игнорируется в `.gitignore`** — секреты подписи передаются только через GitHub Actions Secrets:
-     * Android: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEYALIAS_NAME`, `ANDROID_KEYALIAS_PASSWORD`.
-     * iOS: `IOS_BUILD_CERTIFICATE_BASE64`, `IOS_P12_PASSWORD`, `IOS_PROVISION_PROFILE_BASE64`, `IOS_KEYCHAIN_PASSWORD`.
-2. **Обязательный прогрев кэша классов на чистом раннере:**
-   * Перед любым вызовом `--export-release` или тестовой сцены раннер обязан выполнить `godot --headless --path client --import`, так как каталог `client/.godot/` не хранится в репозитории.
-3. **Чистота лицензий ассетов перед публичным релизом:**
-   * Перед выкладкой сборок в открытый доступ и магазины приложений все шрифты в `client/assets/fonts/` должны иметь открытую коммерчески совместимую лицензию (SIL Open Font License 1.1: *JetBrains Mono* / *IBM Plex*).
+1. **Проверка без лимита 60 запросов/час:**
+   * `UpdateService` сначала запрашивает `https://github.com/Artem2010soro/Chip-Tycoon/releases/download/channel-<dev|stable>/update-manifest.json` (раздаётся через GitHub CDN без жёсткого rate-limit `api.github.com` на мобильном CGNAT) и переключается на `/repos/.../releases` только в качестве резерва.
+   * Сравнение версий выполняет `SemVer` строго по §11 SemVer 2.0.0 (`0.1.0-dev.2 < 0.1.0-dev.3 < 0.1.0-dev.10 < 0.1.0-rc.1 < 0.1.0`).
+2. **Потоковая загрузка в системную директорию и проверка целостности:**
+   * Новый `.apk` скачивается потоково (`HTTPRequest.download_file`) во внутреннюю системную директорию приложения `user://updates/<apk_name>.part` (на Android — приватный `Context.getFilesDir()/updates/`, не требующий `WRITE_EXTERNAL_STORAGE`).
+   * После скачивания `UpdateCacheStore` сверяет точный размер в байтах и контрольную сумму `SHA-256` с `update-manifest.json` и атомарно переименовывает `.part` → `.apk` (битые файлы немедленно удаляются).
+3. **Запуск пакетного установщика Android:**
+   * `AndroidApkInstaller` проверяет `PackageManager.canRequestPackageInstalls()` (`android.permission.REQUEST_INSTALL_PACKAGES` включён в `client/export_presets.cfg`), при необходимости открывает системный экран `MANAGE_UNKNOWN_APP_SOURCES` и автоматически продолжает установку по возвращении фокуса в игру.
+   * Файл из `user://updates/` передаётся системному установщику через встроенный в шаблон Godot 4.8 `androidx.core.content.FileProvider` (`com.artem2010soro.chiptycoon.fileprovider`, корень `filesRoot`) с флагом `FLAG_GRANT_READ_URI_PERMISSION`.
+4. **Гарантированное автоудаление установщика:**
+   * При каждом запуске игры и возврате фокуса (`NOTIFICATION_APPLICATION_FOCUS_IN`) `UpdateService.cleanup_installer_files()` проверяет `user://updates/` и автоматически удаляет установочные `.apk` уже установленной (или более старой) версии, прерванные `.part`-файлы и устаревшие кэши старше 24 часов, освобождая внутреннюю память устройства.

@@ -29,18 +29,18 @@
 
 ---
 
-## 3. Текущее состояние проекта (декабрь 2026, `v0.1.0-dev.1`)
+## 3. Текущее состояние проекта (декабрь 2026, `v0.1.0-dev.3`)
 
 **Фаза: Epic 0 ✅ Completed · Epic 1 ✅ Completed · Epics 2–6 📝 Planned.**
 
 | Уже работает (wired в runtime) | Предстоит в следующих эпиках (stubs / planned) |
 |---|---|
-| Библиотека UI-Kit (`TechPanel`, `StatMiniCard`, `UpgradeCard`, `SegmentedTabs`, `TechSlider`, `TechToggle`, `ModalFrame`) и 4 модальных окна: Профиль, Настройки, Таблицы лидеров, Магазин/Задания + `schemas/profile.py` | Детальная верстка всех 6 игровых экранов с анимациями шин и кулеров (Epic 2) |
-| Форматтер единиц `NumberFormatter` (`$9.66B`, `4.7 kW`, `3.07 GHz`, `77°C`, `21м 42с`) | Детальная верстка всех 6 игровых экранов с анимациями шин и кулеров (Epic 2) |
-| `AppShell`: постоянный `TopHud`, 6 экранов без перезагрузки сцен, `BottomNavBar` с `VectorIcon` и точками уведомлений, `ModalLayer` | Математика `ChipCalculator`, `ThermalSolver`, кривой Рынка 24ч, боттлнеков ЦОД и дерева Лаборатории (Epic 3) |
-| `BackendGateway` + `LocalMockGateway` (идемпотентность `request_id`, ленивый тик дохода, `user://` сохранение) + стаб `HttpApiGateway` | Асинхронный PvP (3 вектора боя + эксплойты), Кланы (до 20 чел., пул чипов, сундуки Топ-3) и 5 точек Rewarded Ads (Epic 4) |
-| Каркас `server-side/`: FastAPI + `GZipMiddleware` + `/health` + `/api/v1/ping` + Pydantic `common.py` + `docker-compose.yml` (`api`, `postgres`, `redis`) | Реальные таблицы PostgreSQL (`JSONB`), миграции Alembic, Redis `Sorted Sets`, серверный `Chip Validator` и переключение на `HttpApiGateway` (Epic 5) |
-| Headless smoke-тест `stage0_smoke_test.tscn` (0 ошибок, 0 предупреждений) | Финальная балансировка кривой `CPU → GPU → TPU`, мобильные SDK и релиз `.aab` / `.ipa` (Epic 6) |
+| Библиотека UI-Kit (`TechPanel`, `StatMiniCard`, `UpgradeCard`, `SegmentedTabs`, `TechSlider`, `TechToggle`, `ModalFrame`) и 5 модальных окон: Профиль, Настройки, Таблицы лидеров, Магазин/Задания и Обновление с GitHub (`UpdateModal`) + `schemas/profile.py` | Детальная верстка всех 6 игровых экранов с анимациями шин и кулеров (Epic 2) |
+| Внутриигровое самообновление `UpdateService` (`user://updates/`, проверка `SHA-256`, установка через Android `FileProvider` и автоудаление `.apk`) + CI-сборка APK в GitHub Releases (`.github/workflows/build-release.yml`) | Математика `ChipCalculator`, `ThermalSolver`, кривой Рынка 24ч, боттлнеков ЦОД и дерева Лаборатории (Epic 3) |
+| Форматтер единиц `NumberFormatter` (`$9.66B`, `4.7 kW`, `3.07 GHz`, `77°C`, `21м 42с`) и компаратор `SemVer` (SemVer 2.0.0) | Асинхронный PvP (3 вектора боя + эксплойты), Кланы (до 20 чел., пул чипов, сундуки Топ-3) и 5 точек Rewarded Ads (Epic 4) |
+| `AppShell`: постоянный `TopHud` (включая бейдж новой версии `⬆ vX.Y.Z`), 6 экранов без перезагрузки сцен, `BottomNavBar` с `VectorIcon`, `ModalLayer` | Реальные таблицы PostgreSQL (`JSONB`), миграции Alembic, Redis `Sorted Sets`, серверный `Chip Validator` и переключение на `HttpApiGateway` (Epic 5) |
+| `BackendGateway` + `LocalMockGateway` (идемпотентность `request_id`, ленивый тик дохода, `user://` сохранение) + стаб `HttpApiGateway` | Финальная балансировка кривой `CPU → GPU → TPU`, мобильные SDK и релиз `.aab` / `.ipa` (Epic 6) |
+| Каркас `server-side/`: FastAPI + `GZipMiddleware` + `/health` + `/api/v1/ping` + Pydantic `common.py` / `profile.py` + `docker-compose.yml` и 3 headless smoke-теста (`stage0_smoke_test`, `stage1_smoke_test`, `stage1_updater_smoke_test`) | — |
 
 Дорожная карта: [ROADMAP.md](ROADMAP.md) · Реестр задач: [stories/README.md](stories/README.md).  
 Репозиторий: https://github.com/Artem2010soro/Chip-Tycoon.git (ветка активной разработки: `dev`).

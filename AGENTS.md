@@ -8,7 +8,7 @@
 
 ## Текущая фаза и версия
 
-* **Версия:** `0.1.0-dev.2` (ветка `dev`, репо: https://github.com/Artem2010soro/Chip-Tycoon.git).
+* **Версия:** `0.1.0-dev.3` (ветка `dev`, репо: https://github.com/Artem2010soro/Chip-Tycoon.git).
 * **Прогресс эпиков:** **Epic 0 ✅ Completed · Epic 1 ✅ Completed · Epic 2 📝 Planned · Epic 3 📝 Planned · Epic 4 📝 Planned · Epic 5 📝 Planned · Epic 6 📝 Planned** (аудит 2026-12-30).
 * Не закрывать User Stories по факту создания файла без **runtime wire-up**. Стек не менять без явного запроса.
 

@@ -72,6 +72,7 @@ static func create_default_state(now_utc: int) -> Dictionary:
 			"language": "RU",
 			"cloud_linked": false,
 			"community_reward_claimed": false,
+			"update_channel": "dev",
 		},
 		"shop": {
 			"equipped_chip_skin": "skin_chip_default",
