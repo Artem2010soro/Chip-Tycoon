@@ -27,24 +27,50 @@ func build_headers(request_id: String) -> PackedStringArray:
 
 
 func check_health() -> Dictionary:
-	return ApiEnvelopeScript.make_error(
-		ApiEnvelopeScript.generate_request_id(),
-		"HTTP_GATEWAY_STUB",
-		"HttpApiGateway подготовлен как каркас; активен LocalMockGateway до Этапа 5.",
-		true
-	)
+	return _stub_response(ApiEnvelopeScript.generate_request_id())
 
 
 func fetch_bootstrap_state(request: Dictionary) -> Dictionary:
-	var req_id: String = request.get("request_id", ApiEnvelopeScript.generate_request_id())
-	return ApiEnvelopeScript.make_error(req_id, "HTTP_GATEWAY_STUB", "Используйте LocalMockGateway на Этапе 0-4.", true)
+	return _stub_response(str(request.get("request_id", "")))
 
 
 func claim_idle_income(request: Dictionary) -> Dictionary:
-	var req_id: String = request.get("request_id", ApiEnvelopeScript.generate_request_id())
-	return ApiEnvelopeScript.make_error(req_id, "HTTP_GATEWAY_STUB", "Используйте LocalMockGateway на Этапе 0-4.", true)
+	return _stub_response(str(request.get("request_id", "")))
 
 
 func update_client_settings(request: Dictionary) -> Dictionary:
-	var req_id: String = request.get("request_id", ApiEnvelopeScript.generate_request_id())
-	return ApiEnvelopeScript.make_error(req_id, "HTTP_GATEWAY_STUB", "Используйте LocalMockGateway на Этапе 0-4.", true)
+	return _stub_response(str(request.get("request_id", "")))
+
+
+func rename_player(request: Dictionary) -> Dictionary:
+	return _stub_response(str(request.get("request_id", "")))
+
+
+func fetch_leaderboard(request: Dictionary) -> Dictionary:
+	return _stub_response(str(request.get("request_id", "")))
+
+
+func claim_community_reward(request: Dictionary) -> Dictionary:
+	return _stub_response(str(request.get("request_id", "")))
+
+
+func purchase_shop_offer(request: Dictionary) -> Dictionary:
+	return _stub_response(str(request.get("request_id", "")))
+
+
+func equip_cosmetic(request: Dictionary) -> Dictionary:
+	return _stub_response(str(request.get("request_id", "")))
+
+
+func claim_daily_quest(request: Dictionary) -> Dictionary:
+	return _stub_response(str(request.get("request_id", "")))
+
+
+func _stub_response(req_id: String) -> Dictionary:
+	var id := req_id if not req_id.is_empty() else ApiEnvelopeScript.generate_request_id()
+	return ApiEnvelopeScript.make_error(
+		id,
+		"HTTP_GATEWAY_STUB",
+		"HttpApiGateway подготовлен как каркас; используйте LocalMockGateway на Этапах 0–4.",
+		true
+	)

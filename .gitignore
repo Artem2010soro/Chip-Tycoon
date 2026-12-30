@@ -22,3 +22,12 @@ build/
 Thumbs.db
 .vscode/
 .idea/
+
+# Local reference repositories & build outputs
+/game-main/
+/builds/
+*.apk
+*.aab
+*.ipa
+
+/game-main

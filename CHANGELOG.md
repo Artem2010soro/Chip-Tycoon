@@ -5,6 +5,15 @@
 
 ## [Unreleased]
 
+## [0.1.0-dev.2] - 2026-12-30
+
+### Этап 1 — UI-Kit, сервисные модальные окна, инженерная документация и Android-экспорт
+- **Feat:** Реализована библиотека переиспользуемых компонентов UI-Kit Этапа 1 (`TechPanel`, `StatMiniCard`, `UpgradeCard`, `SegmentedTabs`, `TechSlider`, `TechToggle`, `ModalFrame`) и расширен набор векторных иконок `VectorIcon`.
+- **UI/UX:** Свёрстаны и подключены в `ModalLayer` сервисные модальные окна **Профиля** (смена никнейма, 8 карточек статистики, позиции в мире), **Таблиц лидеров** (4 глобальных рейтинга с закреплённой строкой игрока), **Настроек** (звук, вибрация, эко-режим 30 FPS, уведомления, бонус сообщества `+10 💎`, копирование `ID ИГРОКА`) и **Магазина и Заданий** (валюта, бусты, скины чипов/стоек, ежедневные задания).
+- **API:** Расширен `BackendGateway` / `LocalMockGateway`, добавлены серверные Pydantic v2 схемы `server-side/app/schemas/profile.py` и стабы роутеров `/api/v1/auth/guest`, `/api/v1/profile`, `/api/v1/leaderboards/{board_type}`, а также сквозной тест `stage1_smoke_test.tscn`.
+- **Build/CI:** Добавлены пресет экспорта Android APK (`client/export_presets.cfg`) под `arm64-v8a` / `armeabi-v7a` и workflow `.github/workflows/build-release.yml` для автоматического прогона smoke-тестов, сборки `.apk` и публикации GitHub Release.
+- **Docs:** Адаптирована инженерная система документации проекта (`README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `docs/CONTEXT.md`, `docs/STACK.md`, `docs/CODE_STYLE.md`, `docs/ROADMAP.md`, `docs/TOOLING.md`, `docs/SKILLS.md`, `docs/CI_RELEASE.md`, реестр `docs/adr/`, UI-спецификации `docs/ui/`, реестр эпиков и задач `docs/stories/` и правила `.agents/rules/`).
+
 ## [0.1.0-dev.1] - 2026-12-30
 
 ### Этап 0 — Каркас проекта, дизайн-система и базовые контракты API

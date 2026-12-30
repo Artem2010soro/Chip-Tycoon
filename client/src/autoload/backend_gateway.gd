@@ -32,23 +32,42 @@ func use_http_api(endpoint_url: String = "http://127.0.0.1:8000/api/v1") -> void
 
 
 func fetch_bootstrap_state() -> Dictionary:
-	var resp: Dictionary = _adapter.fetch_bootstrap_state(ApiEnvelopeScript.make_request())
-	_sync_clock(resp)
-	return resp
+	return _finish(_adapter.fetch_bootstrap_state(ApiEnvelopeScript.make_request()))
 
 
 func claim_idle_income() -> Dictionary:
-	var resp: Dictionary = _adapter.claim_idle_income(ApiEnvelopeScript.make_request())
-	_sync_clock(resp)
-	return resp
+	return _finish(_adapter.claim_idle_income(ApiEnvelopeScript.make_request()))
 
 
 func update_settings(patch: Dictionary) -> Dictionary:
-	var resp: Dictionary = _adapter.update_client_settings(ApiEnvelopeScript.make_request(patch))
-	_sync_clock(resp)
-	return resp
+	return _finish(_adapter.update_client_settings(ApiEnvelopeScript.make_request(patch)))
 
 
-func _sync_clock(response: Dictionary) -> void:
+func rename_player(new_nickname: String) -> Dictionary:
+	return _finish(_adapter.rename_player(ApiEnvelopeScript.make_request({"new_nickname": new_nickname})))
+
+
+func fetch_leaderboard(board_type: String) -> Dictionary:
+	return _finish(_adapter.fetch_leaderboard(ApiEnvelopeScript.make_request({"board_type": board_type})))
+
+
+func claim_community_reward() -> Dictionary:
+	return _finish(_adapter.claim_community_reward(ApiEnvelopeScript.make_request()))
+
+
+func purchase_shop_offer(offer_id: String) -> Dictionary:
+	return _finish(_adapter.purchase_shop_offer(ApiEnvelopeScript.make_request({"offer_id": offer_id})))
+
+
+func equip_cosmetic(cosmetic_id: String) -> Dictionary:
+	return _finish(_adapter.equip_cosmetic(ApiEnvelopeScript.make_request({"cosmetic_id": cosmetic_id})))
+
+
+func claim_daily_quest(quest_id: String) -> Dictionary:
+	return _finish(_adapter.claim_daily_quest(ApiEnvelopeScript.make_request({"quest_id": quest_id})))
+
+
+func _finish(response: Dictionary) -> Dictionary:
 	if response.get("ok", false):
 		TimeService.sync_with_server_utc(int(response.get("server_utc", 0)))
+	return response

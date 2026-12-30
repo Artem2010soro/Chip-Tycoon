@@ -1,0 +1,136 @@
+name: Build Android APK & Release
+
+on:
+  push:
+    branches:
+      - dev
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.8"
+  GODOT_RELEASE: "4.8-stable"
+
+jobs:
+  build-android-apk:
+    name: Smoke Tests & Export Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Cache Godot 4.8 binary and export templates
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/godot-ci
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_RELEASE }}-linux-templates-v1
+
+      - name: Install Godot 4.8 Headless & Export Templates
+        run: |
+          mkdir -p ~/.cache/godot-ci
+          if [ ! -f ~/.cache/godot-ci/godot ]; then
+            wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_linux.x86_64.zip" -O /tmp/godot.zip
+            unzip -q /tmp/godot.zip -d /tmp/godot_bin
+            mv /tmp/godot_bin/Godot_v${GODOT_RELEASE}_linux.x86_64 ~/.cache/godot-ci/godot
+            chmod +x ~/.cache/godot-ci/godot
+          fi
+          sudo ln -sf ~/.cache/godot-ci/godot /usr/local/bin/godot
+
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          if [ ! -f "${TEMPLATE_DIR}/android_debug.apk" ]; then
+            mkdir -p "${TEMPLATE_DIR}"
+            wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_export_templates.tpz" -O /tmp/templates.tpz
+            unzip -q /tmp/templates.tpz -d /tmp/templates_unpack
+            mv /tmp/templates_unpack/templates/* "${TEMPLATE_DIR}/"
+          fi
+          godot --version
+
+      - name: Configure Android Debug Keystore & Godot Editor Settings
+        run: |
+          mkdir -p ~/.android ~/.config/godot
+          if [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkeypair -v \
+              -storetype PKCS12 \
+              -keystore ~/.android/debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+          for SETTINGS_FILE in ~/.config/godot/editor_settings-4.8.tres ~/.config/godot/editor_settings-4.tres; do
+            printf '%s\n' \
+              '[gd_resource type="EditorSettings" format=3]' \
+              '' \
+              '[resource]' \
+              "export/android/debug_keystore = \"$HOME/.android/debug.keystore\"" \
+              'export/android/debug_keystore_user = "androiddebugkey"' \
+              'export/android/debug_keystore_pass = "android"' \
+              "export/android/java_sdk_path = \"$JAVA_HOME\"" \
+              "export/android/android_sdk_path = \"${ANDROID_HOME:-$ANDROID_SDK_ROOT}\"" \
+              > "${SETTINGS_FILE}"
+          done
+
+      - name: Import Project & Run Headless Smoke Tests
+        run: |
+          godot --headless --path client --import
+          godot --headless --path client res://src/tests/stage0_smoke_test.tscn
+          godot --headless --path client res://src/tests/stage1_smoke_test.tscn
+
+      - name: Export Signed Android APK
+        id: export-apk
+        run: |
+          mkdir -p builds/android
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VER="${GITHUB_REF#refs/tags/v}"
+          else
+            VER=$(grep -oP 'config/version="\K[^"]+' client/project.godot)
+          fi
+          APK_FILE="builds/android/ChipTycoon-v${VER}.apk"
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.android/debug.keystore" \
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey" \
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android" \
+          godot --headless --path client --export-debug "Android" "../${APK_FILE}"
+
+          test -f "${APK_FILE}"
+          ls -lh "${APK_FILE}"
+          echo "apk_path=${APK_FILE}" >> "$GITHUB_OUTPUT"
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          if [[ "${VER}" == *"-"* ]]; then
+            echo "is_prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "is_prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload APK Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChipTycoon-v${{ steps.export-apk.outputs.version }}-android-apk
+          path: ${{ steps.export-apk.outputs.apk_path }}
+
+      - name: Publish GitHub Release with APK (on v* tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "Chip Tycoon Simulator v${{ steps.export-apk.outputs.version }}"
+          prerelease: ${{ steps.export-apk.outputs.is_prerelease == 'true' }}
+          generate_release_notes: true
+          files: ${{ steps.export-apk.outputs.apk_path }}

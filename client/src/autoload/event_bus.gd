@@ -16,6 +16,7 @@ signal currencies_updated(currencies: Dictionary)
 signal economy_updated(economy: Dictionary)
 signal profile_updated(profile: Dictionary)
 signal settings_updated(settings: Dictionary)
+signal shop_updated(shop: Dictionary)
 
 signal tab_requested(tab_id: int)
 signal tab_changed(tab_id: int)

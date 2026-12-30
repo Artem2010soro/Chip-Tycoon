@@ -62,3 +62,13 @@ static func apply_button_styles(
 	btn.add_theme_color_override("font_pressed_color", font_col)
 	btn.add_theme_color_override("font_focus_color", font_col)
 	btn.add_theme_color_override("font_disabled_color", UiPalette.TEXT_DISABLED)
+
+
+static func style_line_edit(edit: LineEdit) -> void:
+	var normal := make_panel(UiPalette.SURFACE_SLOT, UiPalette.BORDER_STANDARD, 14, 2, 18, 12)
+	var focus := make_panel(UiPalette.SURFACE_SLOT, UiPalette.ACCENT_CYAN, 14, 2, 18, 12)
+	edit.add_theme_stylebox_override("normal", normal)
+	edit.add_theme_stylebox_override("focus", focus)
+	edit.add_theme_color_override("font_color", UiPalette.TEXT_PRIMARY)
+	edit.add_theme_color_override("font_placeholder_color", UiPalette.TEXT_MUTED)
+	edit.add_theme_color_override("caret_color", UiPalette.ACCENT_CYAN)
