@@ -60,8 +60,11 @@ jobs:
           fi
           godot --version
 
-      - name: Configure Android Debug Keystore & Godot Editor Settings
+      - name: Configure Android SDK 36, Debug Keystore & Godot Editor Settings
         run: |
+          if [ -x "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "build-tools;36.1.0" "platforms;android-36" >/dev/null || true
+          fi
           mkdir -p ~/.android ~/.config/godot
           if [ ! -f ~/.android/debug.keystore ]; then
             keytool -genkeypair -v \
