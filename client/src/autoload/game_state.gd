@@ -15,6 +15,7 @@ var laboratory: Dictionary = {}
 var market: Dictionary = {}
 var pvp: Dictionary = {}
 var clan: Dictionary = {}
+var pending_afk_report: Dictionary = {}
 var notifications: Dictionary = {}
 var active_tab: int = EventBus.TabId.DATACENTER
 
@@ -90,6 +91,10 @@ func equip_cosmetic(cosmetic_id: String) -> Dictionary:
 
 func claim_daily_quest(quest_id: String) -> Dictionary:
 	return _consume(BackendGateway.claim_daily_quest(quest_id))
+
+
+func claim_afk_income(double_via_ad: bool = false) -> Dictionary:
+	return _consume(BackendGateway.claim_afk_income(double_via_ad))
 
 
 func update_dc_allocation(farm_pct: int, firewall_pct: int, attack_pct: int) -> Dictionary:
@@ -191,6 +196,8 @@ func _apply_state_patch(data: Dictionary) -> void:
 	if data.has("clan"):
 		clan = data["clan"]
 		EventBus.clan_updated.emit(clan)
+	if data.has("pending_afk_report"):
+		pending_afk_report = data["pending_afk_report"]
 	if data.has("notifications"):
 		notifications = data["notifications"]
 

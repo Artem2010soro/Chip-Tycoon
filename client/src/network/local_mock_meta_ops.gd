@@ -3,6 +3,8 @@ extends RefCounted
 ## Обработчики Лаборатории, PvP-взломов и Кланов для LocalMockGateway (<= 400 строк).
 
 const ApiEnvelopeScript = preload("res://src/network/dto/api_envelope.gd")
+const LabProgressionScript = preload("res://src/domain/calculators/lab_progression_calc.gd")
+const Stage2OpsScript = preload("res://src/network/local_mock_stage2_ops.gd")
 
 
 static func start_lab_research(req_id: String, state: Dictionary, payload: Dictionary) -> Dictionary:
@@ -68,6 +70,8 @@ static func speedup_lab_research(req_id: String, state: Dictionary, payload: Dic
 			return ApiEnvelopeScript.make_success(req_id, {
 				"laboratory": lab.duplicate(true),
 				"chip_designer": state["chip_designer"].duplicate(true),
+				"datacenter": state["datacenter"].duplicate(true),
+				"economy": state["economy"].duplicate(true),
 				"market": state["market"].duplicate(true),
 				"currencies": currencies.duplicate(true),
 				"profile": state["profile"].duplicate(true),
@@ -97,23 +101,15 @@ static func complete_lab_slot(state: Dictionary, slot: Dictionary) -> void:
 	var tid := str(slot.get("active_tech_id", ""))
 	for tech in state["laboratory"].get("technologies", []):
 		if str(tech.get("tech_id", "")) == tid:
-			tech["in_progress"] = false
-			tech["level"] = int(tech.get("level", 0)) + 1
-			if tid == "tech_tpu_arch" and not state["chip_designer"]["unlocked_classes"].has("TPU"):
-				state["chip_designer"]["unlocked_classes"].append("TPU")
-			elif tid == "tech_die_6x6":
-				state["chip_designer"]["max_unlocked_grid"] = 6
-			elif tid == "tech_market_slot":
-				for mslot in state["market"].get("slots", []):
-					if not bool(mslot.get("unlocked", false)):
-						mslot["unlocked"] = true
-						break
+			LabProgressionScript.apply_completed_research(state, tech)
+			break
 	slot["active_tech_id"] = ""
 	slot["active_title"] = ""
 	slot["started_utc"] = 0
 	slot["ends_utc"] = 0
 	slot["instant_finish_crystals"] = 0
 	state["profile"]["stats"]["researches_completed"] = int(state["profile"]["stats"]["researches_completed"]) + 1
+	Stage2OpsScript.recompute_full_simulation(state, int(Time.get_unix_time_from_system()))
 
 
 static func reroll_pvp_targets(req_id: String, state: Dictionary, payload: Dictionary) -> Dictionary:

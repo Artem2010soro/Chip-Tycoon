@@ -28,8 +28,11 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
 	var saver := bool(GameState.settings.get("battery_saver", false))
+	var eco_standby := bool(_eco.get("power_saving_active", false))
+	var temp_factor := clampf(float(_eco.get("hall_temp_c", 77.0)) / 75.0, 0.5, 1.6)
+	var speed := (0.35 if eco_standby else (0.75 if saver else 1.35)) * temp_factor
 	var step := 0.066 if saver else 0.016
-	_phase = fmod(_phase + delta * (0.75 if saver else 1.35), 100.0)
+	_phase = fmod(_phase + delta * speed, 100.0)
 	_redraw_accum += delta
 	if _redraw_accum >= step:
 		_redraw_accum = 0.0
@@ -186,10 +189,13 @@ func _draw_center_racks(area: Rect2, font_b: Font, font_r: Font) -> void:
 			draw_circle(flow_pt, 5.0, UiPalette.ACCENT_AMBER)
 
 	# Нижний агрегирующий узел ЦОД
+	var sys_thr := float(_dc.get("system_throttling_pct", 0.0))
+	var hub_col := UiPalette.ACCENT_RED if sys_thr > 1.0 else UiPalette.ACCENT_CYAN
 	var hub_rect := Rect2(area.position.x + 16, area.end.y - 68, area.size.x - 32, 58)
-	draw_style_box(ThemeApplier.make_panel(UiPalette.SURFACE_CARD, UiPalette.ACCENT_CYAN, 16, 2, 14, 10), hub_rect)
-	var pwr_txt := "МОЩЬ ЗАЛА: %s  ·  ВЫБРАНА СТОЙКА %s" % [NumberFormatter.format_compact(float(GameState.profile.get("datacenter_power", 14200.0))), selected_rack_id.to_upper().replace("RACK_", "C")]
-	draw_string(font_b, hub_rect.position + Vector2(16, 37), pwr_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UiPalette.ACCENT_CYAN)
+	draw_style_box(ThemeApplier.make_panel(UiPalette.SURFACE_CARD, hub_col, 16, 2, 14, 10), hub_rect)
+	var thr_suffix := ("  ·  ТРОТТЛИНГ -%d%%" % int(roundf(sys_thr))) if sys_thr > 1.0 else ("  ·  СТОЙКА %s" % selected_rack_id.to_upper().replace("RACK_", "C"))
+	var pwr_txt := "МОЩЬ ЗАЛА: %s%s" % [NumberFormatter.format_compact(float(GameState.profile.get("datacenter_power", 14200.0))), thr_suffix]
+	draw_string(font_b, hub_rect.position + Vector2(16, 37), pwr_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, hub_col)
 
 
 func _draw_rack_slot(s_rect: Rect2, slot: Dictionary, rack_unlocked: bool, font_b: Font, font_r: Font) -> void:

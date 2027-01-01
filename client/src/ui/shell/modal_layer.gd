@@ -59,6 +59,8 @@ func open_modal(modal_id: String, payload: Dictionary = {}) -> void:
 			_active_modal = ShopQuestsModal.new("quests")
 		"update":
 			_active_modal = UpdateModal.new()
+		"afk_income":
+			_active_modal = AfkIncomeModal.new()
 		_:
 			_active_modal = ProfileModal.new()
 

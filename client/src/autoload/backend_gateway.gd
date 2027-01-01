@@ -39,6 +39,10 @@ func claim_idle_income() -> Dictionary:
 	return _finish(_adapter.claim_idle_income(ApiEnvelopeScript.make_request()))
 
 
+func claim_afk_income(double_via_ad: bool = false) -> Dictionary:
+	return _finish(_adapter.claim_afk_income(ApiEnvelopeScript.make_request({"double_via_ad": double_via_ad})))
+
+
 func update_settings(patch: Dictionary) -> Dictionary:
 	return _finish(_adapter.update_client_settings(ApiEnvelopeScript.make_request(patch)))
 

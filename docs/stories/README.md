@@ -2,14 +2,14 @@
 
 В данном реестре ведутся все пользовательские истории (**User Stories / US**), детализирующие шаги из [docs/ROADMAP.md](../ROADMAP.md). Каждая задача отслеживается с журналом статуса разработки (`Status Log`) и проверкой реального подключения в рантайме.
 
-### Срез статусов эпиков (аудит кода 2027-01-01, `v0.1.0-dev.4`)
+### Срез статусов эпиков (аудит кода 2027-01-01, `v0.1.0-dev.5`)
 
 | Эпик | Фаза ROADMAP | Статус | Вердикт аудита |
 |---|---|---|---|
 | [Epic 0](epic-0/epic-0-foundation-shell-api.md) | Фаза 0 | ✅ Completed | `AppShell`, `TopHud`, 6 вкладок `BottomNavBar`, `UiPalette`, `NumberFormatter`, `LocalMockGateway`, FastAPI `/health` + `/api/v1/ping` и smoke-тест подключены |
 | [Epic 1](epic-1/epic-1-ui-kit-and-modals.md) | Фаза 1 | ✅ Completed | UI-Kit (7 виджетов), `ProfileModal`, `LeaderboardsModal` (4 рейтинга), `SettingsModal`, `ShopQuestsModal`, `UpdateModal` + `UpdateService` (самообновление APK с GitHub) и схемы FastAPI `profile.py` подключены |
 | [Epic 2](epic-2/epic-2-six-game-screens.md) | Фаза 2 | ✅ Completed | Полная интерактивная UI-вёрстка всех 6 экранов (`ЦОД`, `Чипы`, `Лаба`, `Рынок`, `PvP`, `Кланы`) + полный пакет Pydantic-схем и 6 роутеров FastAPI + `stage2_smoke_test.tscn` подключены |
-| [Epic 3](epic-3/epic-3-core-math-and-simulation.md) | Фаза 3 | 📝 Planned | Математика чипов/тепла (+ паритет `chip_validator.py`), Рынок 24ч, боттлнеки ЦОД и дерево Лаборатории |
+| [Epic 3](epic-3/epic-3-core-math-and-simulation.md) | Фаза 3 | ✅ Completed | `ChipCalculator` + `ThermalSolver` (100% паритет с `chip_validator.py`), `MarketCurve` 24ч, `DatacenterCalculator` (боттлнек CPU, системный троттлинг, защита от банкротства), `AfkIncomeModal` (`×2`) и `LabProgressionCalc` подключены |
 | [Epic 4](epic-4/epic-4-pvp-clans-and-monetization.md) | Фаза 4 | 📝 Planned | PvP-взломы с эксплойтами, Клановый ЦОД до 20 чел. и сундуки Топ-3, 5 точек Rewarded Ads |
 | [Epic 5](epic-5/epic-5-authoritative-backend.md) | Фаза 5 | 📝 Planned | PostgreSQL (`JSONB`, `FOR UPDATE`), Alembic, Redis, все 8 серверных сервисов и `HttpApiGateway` |
 | [Epic 6](epic-6/epic-6-balance-polish-release.md) | Фаза 6 | 📝 Planned | Баланс кривой `CPU → GPU → TPU`, полировка шейдеров/звука, мобильные SDK и релиз `v1.0.0` |
@@ -51,10 +51,10 @@
 | **Шаг 2.2** | Полный UI Конструктора чипов (`CPU/GPU/TPU`, сетка, режим «Тепловизор») | **US-202** | [Epic 2](epic-2/epic-2-six-game-screens.md) | ✅ | [us-202-chip-designer-screen.md](epic-2/us-202-chip-designer-screen.md) |
 | **Шаг 2.3** | Полный UI экранов Лаборатории (слоты таймеров) и Рынка (тренд + кривая 24ч) | **US-203** | [Epic 2](epic-2/epic-2-six-game-screens.md) | ✅ | [us-203-laboratory-and-market-screens.md](epic-2/us-203-laboratory-and-market-screens.md) |
 | **Шаг 2.4** | Полный UI экранов PvP-взломов, Кланов и все схемы `app/schemas/*.py` | **US-204** | [Epic 2](epic-2/epic-2-six-game-screens.md) | ✅ | [us-204-pvp-clans-and-api-schemas.md](epic-2/us-204-pvp-clans-and-api-schemas.md) |
-| **Шаг 3.1** | `ChipCalculator` + `ThermalSolver` + серверный паритет `chip_validator.py` | **US-301** | [Epic 3](epic-3/epic-3-core-math-and-simulation.md) | 📝 | Создаётся при старте Epic 3 по [TEMPLATE.md](TEMPLATE.md) |
-| **Шаг 3.2** | Экономика Рынка и 24-часовая кривая устаревания чипов | **US-302** | [Epic 3](epic-3/epic-3-core-math-and-simulation.md) | 📝 | Создаётся при старте Epic 3 по [TEMPLATE.md](TEMPLATE.md) |
-| **Шаг 3.3** | Симуляция ЦОД (боттлнек CPU, системный троттлинг, свет, банкротство, AFK) | **US-303** | [Epic 3](epic-3/epic-3-core-math-and-simulation.md) | 📝 | Создаётся при старте Epic 3 по [TEMPLATE.md](TEMPLATE.md) |
-| **Шаг 3.4** | Прогрессия Лаборатории, разблокировки и бесконечные исследования по UTC | **US-304** | [Epic 3](epic-3/epic-3-core-math-and-simulation.md) | 📝 | Создаётся при старте Epic 3 по [TEMPLATE.md](TEMPLATE.md) |
+| **Шаг 3.1** | `ChipCalculator` + `ThermalSolver` + серверный паритет `chip_validator.py` | **US-301** | [Epic 3](epic-3/epic-3-core-math-and-simulation.md) | ✅ | [us-301-chip-and-thermal-math-parity.md](epic-3/us-301-chip-and-thermal-math-parity.md) |
+| **Шаг 3.2** | Экономика Рынка и 24-часовая кривая устаревания чипов | **US-302** | [Epic 3](epic-3/epic-3-core-math-and-simulation.md) | ✅ | [us-302-market-curve-and-lifecycle.md](epic-3/us-302-market-curve-and-lifecycle.md) |
+| **Шаг 3.3** | Симуляция ЦОД (боттлнек CPU, системный троттлинг, свет, банкротство, AFK) | **US-303** | [Epic 3](epic-3/epic-3-core-math-and-simulation.md) | ✅ | [us-303-datacenter-simulation-and-afk.md](epic-3/us-303-datacenter-simulation-and-afk.md) |
+| **Шаг 3.4** | Прогрессия Лаборатории, разблокировки и бесконечные исследования по UTC | **US-304** | [Epic 3](epic-3/epic-3-core-math-and-simulation.md) | ✅ | [us-304-laboratory-progression-tree.md](epic-3/us-304-laboratory-progression-tree.md) |
 | **Шаг 4.1** | Тактические PvP-взломы (3 боевых вектора, эксплойты, ELO) | **US-401** | [Epic 4](epic-4/epic-4-pvp-clans-and-monetization.md) | 📝 | Создаётся при старте Epic 4 по [TEMPLATE.md](TEMPLATE.md) |
 | **Шаг 4.2** | Кланы до 20 чел., пул чипов Кланового ЦОД, доли дохода и анти-абьюз Топ-3 | **US-402** | [Epic 4](epic-4/epic-4-pvp-clans-and-monetization.md) | 📝 | Создаётся при старте Epic 4 по [TEMPLATE.md](TEMPLATE.md) |
 | **Шаг 4.3** | Косметические скины, задания и интеграция 5 точек Rewarded Ads | **US-403** | [Epic 4](epic-4/epic-4-pvp-clans-and-monetization.md) | 📝 | Создаётся при старте Epic 4 по [TEMPLATE.md](TEMPLATE.md) |

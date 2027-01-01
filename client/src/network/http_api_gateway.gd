@@ -38,6 +38,10 @@ func claim_idle_income(request: Dictionary) -> Dictionary:
 	return _stub_response(str(request.get("request_id", "")))
 
 
+func claim_afk_income(request: Dictionary) -> Dictionary:
+	return _stub_response(str(request.get("request_id", "")))
+
+
 func update_client_settings(request: Dictionary) -> Dictionary:
 	return _stub_response(str(request.get("request_id", "")))
 

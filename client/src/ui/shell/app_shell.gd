@@ -23,7 +23,9 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_apply_safe_area_insets)
 
 	EventBus.tab_requested.connect(switch_to_tab)
+	EventBus.state_bootstrapped.connect(func(_s: Dictionary): _check_afk_modal())
 	switch_to_tab(EventBus.TabId.DATACENTER)
+	_check_afk_modal()
 
 
 func _build_shell() -> void:
@@ -84,6 +86,11 @@ func switch_to_tab(tab_id: int) -> void:
 
 	GameState.active_tab = tab_id
 	EventBus.tab_changed.emit(tab_id)
+
+
+func _check_afk_modal() -> void:
+	if float(GameState.pending_afk_report.get("net_earned", 0.0)) > 0.0:
+		EventBus.modal_requested.emit("afk_income", {})
 
 
 func _apply_safe_area_insets() -> void:

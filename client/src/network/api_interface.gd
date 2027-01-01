@@ -18,6 +18,11 @@ func claim_idle_income(_request: Dictionary) -> Dictionary:
 	return {}
 
 
+func claim_afk_income(_request: Dictionary) -> Dictionary:
+	push_error("ApiInterface.claim_afk_income() is not implemented")
+	return {}
+
+
 func update_client_settings(_request: Dictionary) -> Dictionary:
 	push_error("ApiInterface.update_client_settings() is not implemented")
 	return {}

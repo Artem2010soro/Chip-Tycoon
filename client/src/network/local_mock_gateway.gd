@@ -27,7 +27,8 @@ func fetch_bootstrap_state(request: Dictionary) -> Dictionary:
 	var req_id: String = request.get("request_id", ApiEnvelopeScript.generate_request_id())
 	if _processed_requests.has(req_id):
 		return _processed_requests[req_id]
-	_apply_lazy_income()
+	_tick_timers_and_economy(true)
+	_save_state()
 	var resp := ApiEnvelopeScript.make_success(req_id, _state.duplicate(true))
 	_remember_request(req_id, resp)
 	return resp
@@ -37,7 +38,7 @@ func claim_idle_income(request: Dictionary) -> Dictionary:
 	var req_id: String = request.get("request_id", ApiEnvelopeScript.generate_request_id())
 	if _processed_requests.has(req_id):
 		return _processed_requests[req_id]
-	var delta_money := _apply_lazy_income()
+	var delta_money := _tick_timers_and_economy(false)
 	_save_state()
 	var resp := ApiEnvelopeScript.make_success(
 		req_id,
@@ -45,11 +46,17 @@ func claim_idle_income(request: Dictionary) -> Dictionary:
 			"claimed_money": delta_money,
 			"currencies": _state["currencies"].duplicate(true),
 			"economy": _state["economy"].duplicate(true),
-			"laboratory": _state.get("laboratory", {}).duplicate(true),
+			"datacenter": _state["datacenter"].duplicate(true),
+			"market": _state["market"].duplicate(true),
+			"laboratory": _state["laboratory"].duplicate(true),
 		}
 	)
 	_remember_request(req_id, resp)
 	return resp
+
+
+func claim_afk_income(request: Dictionary) -> Dictionary:
+	return _exec_stage2(request, func(id: String, p: Dictionary): return Stage2OpsScript.claim_afk_income(id, _state, p))
 
 
 func update_client_settings(request: Dictionary) -> Dictionary:
@@ -297,30 +304,13 @@ func _advance_quest(quest_id: String, delta: int) -> void:
 			q["progress"] = mini(int(q.get("target", 1)), int(q.get("progress", 0)) + delta)
 
 
-func _apply_lazy_income() -> float:
+func _tick_timers_and_economy(is_bootstrap: bool) -> float:
 	var now_utc := int(Time.get_unix_time_from_system())
 	for slot in _state.get("laboratory", {}).get("slots", []):
 		var active_id := str(slot.get("active_tech_id", ""))
 		if not active_id.is_empty() and int(slot.get("ends_utc", 0)) > 0 and now_utc >= int(slot.get("ends_utc", 0)):
 			MetaOpsScript.complete_lab_slot(_state, slot)
-	var economy: Dictionary = _state["economy"]
-	var last_claim := int(economy.get("last_claim_utc", now_utc))
-	var elapsed := clampi(now_utc - last_claim, 0, 86400)
-	economy["last_claim_utc"] = now_utc
-	if elapsed <= 0:
-		return 0.0
-	var boost_left := maxi(0, int(economy.get("boost_seconds_left", 0)) - elapsed)
-	economy["boost_seconds_left"] = boost_left
-	if boost_left == 0:
-		economy["boost_multiplier"] = 1.0
-	var mult := float(economy.get("boost_multiplier", 1.0))
-	var earned := (float(economy.get("net_income_per_min", 0.0)) * mult / 60.0) * float(elapsed)
-	if earned > 0.0:
-		_state["currencies"]["money"] = float(_state["currencies"]["money"]) + earned
-		var stats: Dictionary = _state["profile"].get("stats", {})
-		stats["total_money_earned"] = float(stats.get("total_money_earned", 0.0)) + earned
-		stats["playtime_seconds"] = int(stats.get("playtime_seconds", 0)) + mini(elapsed, 60)
-	return earned
+	return Stage2OpsScript.tick_idle_and_afk(_state, now_utc, is_bootstrap)
 
 
 func _remember_request(req_id: String, response: Dictionary) -> void:

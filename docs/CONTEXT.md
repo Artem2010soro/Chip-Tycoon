@@ -29,16 +29,16 @@
 
 ---
 
-## 3. Текущее состояние проекта (январь 2027, `v0.1.0-dev.4`)
+## 3. Текущее состояние проекта (январь 2027, `v0.1.0-dev.5`)
 
-**Фаза: Epic 0 ✅ Completed · Epic 1 ✅ Completed · Epic 2 ✅ Completed · Epics 3–6 📝 Planned.**
+**Фаза: Epic 0 ✅ Completed · Epic 1 ✅ Completed · Epic 2 ✅ Completed · Epic 3 ✅ Completed · Epics 4–6 📝 Planned.**
 
 | Уже работает (wired в runtime) | Предстоит в следующих эпиках (stubs / planned) |
 |---|---|
-| Интерактивный UI всех 6 игровых экранов (**Дата-центр** с мнемосхемой шин/PSU/8 кулеров и балансом `%`, **Конструктор чипов** с сеткой `4×4..6×6` и тепловизором, **Лаборатория** с UTC-слотами, **Рынок** с трендом 14д и кривой 24ч, **PvP-взломы** с 3 векторами и эксплойтами, **Кланы** в режимах «Без клана» / «В клане») | Глубокая инженерная математика `ChipCalculator`, `ThermalSolver`, кривой Рынка 24ч, боттлнеков ЦОД, AFK-отчёта и дерева Лаборатории + зеркало `chip_validator.py` (Epic 3) |
-| Библиотека UI-Kit (`TechPanel`, `StatMiniCard`, `UpgradeCard`, `SegmentedTabs`, `TechSlider`, `TechToggle`, `ModalFrame`) и 5 модальных окон: Профиль, Настройки, Таблицы лидеров, Магазин/Задания и Обновление с GitHub (`UpdateModal`) | Полный мета-цикл асинхронного PvP (ELO), Кланового ЦОД и еженедельных войн с анти-абьюзом + все 5 точек Rewarded Ads (Epic 4) |
-| Внутриигровое самообновление `UpdateService` (`user://updates/`, проверка `SHA-256`, установка через Android `FileProvider` и автоудаление `.apk`) + CI-сборка APK в GitHub Releases (`.github/workflows/build-release.yml`) | Реальные таблицы PostgreSQL (`JSONB`, `FOR UPDATE`), миграции Alembic, Redis `Sorted Sets`, все 8 серверных сервисов и переключение на `HttpApiGateway` (Epic 5) |
-| Полный пакет серверных Pydantic v2 схем (`common`, `profile`, `chip`, `datacenter`, `laboratory`, `market`, `pvp`, `clan`) и роутеров `/api/v1/*` в FastAPI + 4 headless smoke-теста Godot 4.8 (`stage0`, `stage1`, `stage1_updater`, `stage2`) | Финальная балансировка кривой `CPU → GPU → TPU`, мобильные SDK и релиз `.aab` / `.ipa` `v1.0.0` (Epic 6) |
+| Core-математика и локальный геймплей (`ChipCalculator` + `ThermalSolver` со 100% паритетом с `server-side/app/services/chip_validator.py`, `MarketCurve` 24ч + 14д тренд, `DatacenterCalculator` с боттлнеком `CPU → GPU/TPU`, системным троттлингом и защитой от банкротства, окно `AfkIncomeModal` `×2`, дерево `LabProgressionCalc`) | Полный мета-цикл асинхронного PvP (ELO), Кланового ЦОД и еженедельных войн с анти-абьюзом + все 5 точек Rewarded Ads (Epic 4) |
+| Интерактивный UI всех 6 игровых экранов (**Дата-центр**, **Конструктор чипов**, **Лаборатория**, **Рынок**, **PvP-взломы**, **Кланы**) и 6 сервисных модальных окон (**Профиль**, **Настройки**, **Лидерборды**, **Магазин/Задания**, **Обновление с GitHub**, **Отчёт AFK-дохода**) | Реальные таблицы PostgreSQL (`JSONB`, `FOR UPDATE`), миграции Alembic, Redis `Sorted Sets`, остальные 7 серверных сервисов и переключение на `HttpApiGateway` (Epic 5) |
+| Внутриигровое самообновление `UpdateService` (`user://updates/`, `SHA-256`, Android `FileProvider` и автоудаление `.apk`) + CI-сборка APK в GitHub Releases (`.github/workflows/build-release.yml`) | Финальная балансировка кривой `CPU → GPU → TPU`, мобильные SDK и релиз `.aab` / `.ipa` `v1.0.0` (Epic 6) |
+| Полный пакет серверных Pydantic v2 схем, сервис `chip_validator.py`, parity-тесты `test_chip_parity.py` и 5 headless smoke-тестов Godot 4.8 (`stage0`, `stage1`, `stage1_updater`, `stage2`, `stage3`) | — |
 
 Дорожная карта: [ROADMAP.md](ROADMAP.md) · Реестр задач: [stories/README.md](stories/README.md).  
 Репозиторий: https://github.com/Artem2010soro/Chip-Tycoon.git (ветка активной разработки: `dev`).
@@ -81,7 +81,7 @@
 1. ~~**Epic 0:** Каркас Godot 4.8 + дизайн-система + `AppShell` + скелет FastAPI~~ ✅
 2. ~~**Epic 1:** UI-Kit компонентов и сервисные модальные окна (Профиль, Настройки, Лидерборды, Магазин, Обновление с GitHub) + серверные схемы `profile.py`~~ ✅
 3. ~~**Epic 2:** Полные интерактивные UI-прототипы всех 6 вкладок (ЦОД, Конструктор чипов, Лаборатория, Рынок, PvP, Кланы) + полный набор Pydantic-схем API (`/docs`)~~ ✅
-4. **Epic 3:** Core-математика и локальный геймплей (`ChipCalculator`, `ThermalSolver`, `MarketCurve`, `DatacenterCalculator`, защита от банкротства, таймеры Лаборатории + зеркало `chip_validator.py` на Python).
+4. ~~**Epic 3:** Core-математика и локальный геймплей (`ChipCalculator`, `ThermalSolver`, `MarketCurve`, `DatacenterCalculator`, защита от банкротства, таймеры Лаборатории + зеркало `chip_validator.py` на Python)~~ ✅
 5. **Epic 4:** Мета-цикл (PvP-взломы с эксплойтами, Клановый ЦОД и еженедельные войны с анти-абьюзом, Задания и 5 точек Rewarded Ads).
 6. **Epic 5:** Авторитарный сервер (миграции Alembic, транзакции PostgreSQL, Redis, все 8 сервисов `technical GDD.md`, переключение клиента на `HttpApiGateway`).
 7. **Epic 6:** Балансировка прогрессии, полировка шейдеров/звука/вибрации, интеграция мобильных SDK, CI-сборка `.aab` / `.ipa` и релиз `1.0.0`.

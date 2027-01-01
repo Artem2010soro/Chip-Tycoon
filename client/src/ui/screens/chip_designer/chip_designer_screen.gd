@@ -246,7 +246,8 @@ func _refresh_brush_styles() -> void:
 
 
 func _recalculate_preview() -> void:
-	_last_eval = ChipPreviewCalc.evaluate_blueprint(_chip_class, _grid_size, _canvas.export_cells())
+	var bonuses := LabProgressionCalc.extract_bonuses(GameState.laboratory)
+	_last_eval = ChipPreviewCalc.evaluate_blueprint(_chip_class, _grid_size, _canvas.export_cells(), bonuses)
 	_canvas.set_overlays(_last_eval.get("links", []), _last_eval.get("thermal_map", {}))
 
 	_stat_compute.set_stat("ВЫЧИСЛ. МОЩЬ", NumberFormatter.format_compact(float(_last_eval["compute_score"])), UiPalette.ACCENT_EMERALD)
@@ -256,18 +257,32 @@ func _recalculate_preview() -> void:
 
 	var thr := float(_last_eval["local_throttling_pct"])
 	_stat_throttle.set_stat("ЛОК. ТРОТТЛИНГ", ("-%.1f%%" % thr) if thr > 0.1 else "0% (НОРМА)", UiPalette.ACCENT_RED if thr > 0.1 else UiPalette.ACCENT_EMERALD)
-	_hint_label.text = "Бонус соседства: +%.0f%%  ·  Пик кристалла: %d°C  ·  На складе ЦОД: %d шт." % [
+
+	var warn_parts: Array[String] = []
+	var iso_cnt := int(_last_eval.get("isolated_blocks", 0))
+	if iso_cnt > 0:
+		warn_parts.append("⚠ Изоляция: %d бл. (-35%%)" % iso_cnt)
+	if not bool(_last_eval.get("has_bus", true)) and _canvas.export_cells().size() >= 4:
+		warn_parts.append("⚠ Нет ШИНЫ (-12%)")
+	var warn_str := ("  ·  " + " · ".join(warn_parts)) if not warn_parts.is_empty() else ""
+
+	_hint_label.text = "Соседство: %+.0f%%  ·  Пик: %d°C  ·  Склад: %d шт.%s" % [
 		float(_last_eval["adjacency_bonus_pct"]),
 		int(roundf(float(_last_eval["peak_cell_temp_c"]))),
 		GameState.chip_inventory.size(),
+		warn_str,
 	]
 	_refresh_unlocks_and_costs()
 
 
 func _refresh_unlocks_and_costs() -> void:
+	var unlocked: Array = GameState.chip_designer.get("unlocked_classes", ["CPU"])
+	var is_open := unlocked.has(_chip_class)
 	var cost_str := NumberFormatter.format_money(float(_last_eval.get("fabrication_cost", 120000000.0)))
-	_market_btn.text = "🛒 НА РЫНОК (%s)" % cost_str
-	_dc_btn.text = "🖥️ ДЛЯ ЦОД (%s)" % cost_str
+	_market_btn.disabled = not is_open
+	_dc_btn.disabled = not is_open
+	_market_btn.text = ("🛒 НА РЫНОК (%s)" % cost_str) if is_open else ("🔒 ИЗУЧИТЕ %s В ЛАБЕ" % _chip_class)
+	_dc_btn.text = ("🖥️ ДЛЯ ЦОД (%s)" % cost_str) if is_open else ("🔒 %s ЗАКРЫТ" % _chip_class)
 
 
 func _fabricate(target: String) -> void:

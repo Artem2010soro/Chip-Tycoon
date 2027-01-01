@@ -29,20 +29,22 @@ class DecayCurvePreview extends Control:
 		var top_y := 12.0
 		var base_y := 12.0 + h * 0.72
 
-		# Вертикальная пунктирная отметка 24ч пика
+		# Вертикальная отметка 24ч пика и точная кривая MarketCurve.retention_ratio(0..72ч)
 		draw_line(Vector2(x24, 6), Vector2(x24, size.y - 6), UiPalette.BORDER_HOVER, 1.5)
-		var pts := PackedVector2Array([
-			Vector2(pad, top_y),
-			Vector2(x24, top_y),
-			Vector2(pad + w * 0.65, (top_y + base_y) * 0.52),
-			Vector2(pad + w, base_y),
-		])
+		var pts := PackedVector2Array()
+		for step_i in range(19):
+			var h_val := float(step_i) * 4.0
+			var ret_val := MarketCurve.retention_ratio(h_val)
+			var px := pad + (h_val / 72.0) * w
+			var py := lerpf(base_y, top_y, (ret_val - MarketCurve.BASELINE_RETENTION) / (1.0 - MarketCurve.BASELINE_RETENTION))
+			pts.append(Vector2(px, py))
 		draw_polyline(pts, UiPalette.ACCENT_CYAN, 3.0, true)
 
 		# Точка текущего возраста модели на кривой 0..72ч
-		var norm_t := clampf(age_hours / 72.0, 0.0, 1.0)
-		var dot_x := pad + norm_t * w
-		var dot_y := top_y if age_hours <= 24.0 else lerpf(top_y, base_y, clampf((age_hours - 24.0) / 48.0, 0.0, 1.0))
+		var clamped_h := clampf(age_hours, 0.0, 72.0)
+		var cur_ret := MarketCurve.retention_ratio(clamped_h)
+		var dot_x := pad + (clamped_h / 72.0) * w
+		var dot_y := lerpf(base_y, top_y, (cur_ret - MarketCurve.BASELINE_RETENTION) / (1.0 - MarketCurve.BASELINE_RETENTION))
 		var dot_col := UiPalette.ACCENT_EMERALD if retention_pct >= 80 else UiPalette.ACCENT_AMBER
 		draw_circle(Vector2(dot_x, dot_y), 6.5, dot_col)
 
