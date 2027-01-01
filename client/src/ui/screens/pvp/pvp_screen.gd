@@ -254,8 +254,9 @@ func _rebuild_targets(targets: Array) -> void:
 		atk_btn.add_theme_font_size_override("font_size", 20)
 		ThemeApplier.apply_button_styles(atk_btn, UiPalette.ACCENT_RED, UiPalette.ACCENT_RED_CORE, UiPalette.TEXT_PRIMARY, 14, 2)
 		atk_btn.pressed.connect(func():
-			AudioHaptics.tap_feedback()
-			GameState.execute_pvp_hack(tid, _selected_exploit_id)
+			var r := GameState.execute_pvp_hack(tid, _selected_exploit_id)
+			var won := bool(r.get("data", {}).get("pvp", {}).get("last_battle", {}).get("victory", false))
+			AudioHaptics.play_sfx("victory" if (r.get("ok", false) and won) else "alert", 22)
 		)
 		row.add_child(atk_btn)
 		_targets_vbox.add_child(panel)
@@ -273,8 +274,9 @@ func _rebuild_defense_log(entries: Array) -> void:
 	rule_note.body_vbox.add_child(lbl)
 	_defense_vbox.add_child(rule_note)
 
-	for item in entries:
+	var max_visible := mini(12, entries.size())
+	for idx in range(max_visible):
 		var b := PvpBattleBanner.new()
 		b.set_header("ЖУРНАЛ ОБОРОНЫ ЗАЛА", "ОТЧЁТ FIREWALL")
-		b.show_report(item, false)
+		b.show_report(entries[idx], false)
 		_defense_vbox.add_child(b)

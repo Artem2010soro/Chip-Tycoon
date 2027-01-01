@@ -55,8 +55,9 @@ func refresh_view() -> void:
 	_set_state_caption(_eco_sub_lbl, eco, "ВКЛ (30 FPS)", "ВЫКЛ (60 FPS)")
 
 	var notif_on := bool(s.get("notifications_enabled", true))
+	var scheduled_cnt := MobileSdkBridge.get_scheduled_notifications().size()
 	_notify_toggle.set_state_no_signal(notif_on)
-	_set_state_caption(_notify_sub_lbl, notif_on, "ВКЛ", "ВЫКЛ")
+	_set_state_caption(_notify_sub_lbl, notif_on, "ВКЛ · АКТИВНЫХ PUSH: %d" % scheduled_cnt, "ВЫКЛ")
 
 	for key in _notify_pills.keys():
 		var btn: Button = _notify_pills[key]["button"]
@@ -270,9 +271,9 @@ func _build_settings_ui() -> void:
 	)
 	content_vbox.add_child(_update_btn)
 
-	var ver_str := str(ProjectSettings.get_setting("application/config/version", "0.1.0-dev.2"))
+	var ver_str := str(ProjectSettings.get_setting("application/config/version", "0.1.0-dev.7"))
 	var ver_lbl := Label.new()
-	ver_lbl.text = "ВЕРСИЯ %s" % ver_str
+	ver_lbl.text = "ВЕРСИЯ %s  ·  %s" % [ver_str, MobileSdkBridge.get_sdk_status_summary()]
 	ver_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ver_lbl.add_theme_font_size_override("font_size", 20)
 	ver_lbl.add_theme_color_override("font_color", UiPalette.TEXT_MUTED)

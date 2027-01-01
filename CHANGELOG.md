@@ -5,6 +5,17 @@
 
 ## [Unreleased]
 
+## [0.1.0] - 2027-01-01
+
+### Этап 6 — Балансировка прогрессии, полировка эффектов, мобильные SDK и подготовка к релизу (`Epic 6`)
+- **Balance:** Выверена математическая кривая прогрессии `CPU (14NM/7NM, 4×4) → GPU (7NM/5NM, 5×5..6×6 + боттлнеки) → TPU (3NM/2NM, 7×7 + бесконечные исследования + кланы)` через `ProgressionBalanceCalc` и его 100% серверное зеркало `server-side/app/services/progression_balance.py` (`US-601`: автоматическое продвижение техпроцесса `14NM → 7NM → 5NM → 3NM → 2NM`, снятие лимита сетки до `7×7`, расчёт окупаемости чипа ROI в минутах в Конструкторе и живой советник узких мест на экране ЦОД).
+- **UI/UX:** Реализован мобильный GPU-шейдер режима «Тепловизор» `client/assets/shaders/thermal_vision.gdshader` (`0` циклов в `fragment()`, передача температур подложки `4×4..7×7` через билинейную `ImageTexture`) и улучшены неоновые импульсы шин трафика в `DatacenterMnemonicView` с автоматическим упрощением частиц в режиме `30 FPS` Battery Saver (`US-601`).
+- **Feat:** Добавлен процедурный PCM-синтезатор звука `SynthSoundBank` в `AudioHaptics` (`US-601`: 4-голосный пул UI SFX `tap`, `upgrade`, `fabricate`, `victory`, `alert` + бесшовный эмбиент-дрон ЦОД с привязкой к слайдерам `music_volume` / `sfx_volume` и мобильной вибрации Haptics).
+- **Feat:** Реализован кроссплатформенный мост нативных мобильных SDK `MobileSdkBridge` (`US-602`: адаптер `AdMob` / `AppLovin MAX` для `RewardedAdsService`, покупка пакетов кристаллов `iap_crystals_200` / `iap_crystals_600` через `Google Play Billing` / `StoreKit` со сквозной HMAC-верификацией `/api/v1/monetization/verify-iap` и защитой от повторов, а также планировщик локальных push-уведомлений ОС по UTC-таймерам Лаборатории).
+- **Chore:** Временные шрифты заменены на открытые шрифты под лицензией **SIL Open Font License 1.1** (*JetBrains Mono* для `TechMono` и *IBM Plex Sans* для `TechUI` + `client/assets/fonts/OFL.txt`), уменьшив вес шрифтового бандла на `65.1%` (`2.75 МБ → 0.96 МБ`) (`US-602`).
+- **Perf:** Выполнен и задокументирован финальный аудит [docs/PERF_AUDIT.md](docs/PERF_AUDIT.md) (`client-perf-audit`): `0` аллокаций `StyleBoxFlat` в `_draw()`, `PROCESS_MODE_DISABLED` для 5 скрытых экранов `AppShell`, оконный пул из 15 строк для Топ-100 в `LeaderboardsModal` и подтверждённое сжатие Gzip `-69.8%` (`6.38 KB` на `bootstrap`) (`US-602`).
+- **Build/CI:** В `client/export_presets.cfg` добавлены релизные пресеты `Android AAB` (`.aab`) и `iOS` (`.ipa`) при полном сохранении совместимости самообновления `Android` (`.apk`), а пакеты `test_stage6_progression_and_perf.py` и `stage6_smoke_test.tscn` (offline + live `Uvicorn`) подключены в `.github/workflows/build-release.yml` (`US-602`).
+
 ## [0.1.0-dev.7] - 2027-01-01
 
 ### Этап 5 — Авторитарный сервер (`server-side`) и сетевая синхронизация (`Epic 5`)

@@ -1,6 +1,8 @@
 class_name LabProgressionCalc
 extends RefCounted
-## Прогрессия Лаборатории (US-304): извлечение бонусов изученных технологий и формулы масштабирования бесконечных исследований.
+## Прогрессия Лаборатории (US-304, US-601): извлечение бонусов изученных технологий, продвижение техпроцесса 14NM..2NM и формулы масштабирования бесконечных исследований.
+
+const ProgressionBalanceScript = preload("res://src/domain/calculators/progression_balance_calc.gd")
 
 
 static func extract_bonuses(laboratory: Dictionary) -> Dictionary:
@@ -52,6 +54,7 @@ static func apply_completed_research(state: Dictionary, tech: Dictionary) -> voi
 				u_cls.append("TPU")
 			tech["current_effect"] = "TPU ОТКРЫТ"
 			tech["next_effect"] = ""
+			_sync_profile_tech_node(state)
 		"tech_cache_l3":
 			tech["current_effect"] = "+%d%% СОСЕДСТВО" % (12 + new_lvl * 6)
 			tech["next_effect"] = "+%d%% СОСЕДСТВО" % (12 + (new_lvl + 1) * 6)
@@ -59,7 +62,8 @@ static func apply_completed_research(state: Dictionary, tech: Dictionary) -> voi
 			var next_grid := clampi(4 + new_lvl, 4, 7)
 			state["chip_designer"]["max_unlocked_grid"] = maxi(int(state["chip_designer"].get("max_unlocked_grid", 5)), next_grid)
 			tech["current_effect"] = "СЕТКА %d×%d" % [next_grid, next_grid]
-			tech["next_effect"] = "СЕТКА %d×%d" % [mini(7, next_grid + 1), mini(7, next_grid + 1)]
+			tech["next_effect"] = ("СЕТКА %d×%d" % [next_grid + 1, next_grid + 1]) if next_grid < 7 else "МАКС 7×7"
+			_sync_profile_tech_node(state)
 		"tech_market_slot":
 			_unlock_or_add_market_slot(state["market"])
 			var open_cnt := _count_open_market_slots(state["market"])
@@ -115,3 +119,15 @@ static func _count_open_market_slots(market: Dictionary) -> int:
 		if bool(s.get("unlocked", false)):
 			c += 1
 	return c
+
+
+static func _sync_profile_tech_node(state: Dictionary) -> void:
+	var cd: Dictionary = state.get("chip_designer", {})
+	var node_lbl := ProgressionBalanceScript.resolve_tech_node_label(
+		int(cd.get("max_unlocked_grid", 5)),
+		cd.get("unlocked_classes", ["CPU", "GPU"])
+	)
+	if state.has("profile"):
+		state["profile"]["tech_node_label"] = node_lbl
+		if typeof(state["profile"].get("stats")) == TYPE_DICTIONARY:
+			state["profile"]["stats"]["max_tech_node"] = node_lbl

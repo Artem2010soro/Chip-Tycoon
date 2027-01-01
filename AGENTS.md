@@ -8,8 +8,8 @@
 
 ## Текущая фаза и версия
 
-* **Версия:** `0.1.0-dev.7` (ветка `dev`, репо: https://github.com/Artem2010soro/Chip-Tycoon.git).
-* **Прогресс эпиков:** **Epic 0 ✅ Completed · Epic 1 ✅ Completed · Epic 2 ✅ Completed · Epic 3 ✅ Completed · Epic 4 ✅ Completed · Epic 5 ✅ Completed · Epic 6 📝 Planned** (аудит 2027-01-01).
+* **Версия:** `0.1.0` (ветка `dev`, репо: https://github.com/Artem2010soro/Chip-Tycoon.git).
+* **Прогресс эпиков:** **Epic 0 ✅ Completed · Epic 1 ✅ Completed · Epic 2 ✅ Completed · Epic 3 ✅ Completed · Epic 4 ✅ Completed · Epic 5 ✅ Completed · Epic 6 ✅ Completed** (аудит 2027-01-01, все 6 этапов `development_plan.md` завершены и покрыты тестами).
 * Не закрывать User Stories по факту создания файла без **runtime wire-up**. Стек не менять без явного запроса.
 
 ## Стек (Lock)
@@ -70,5 +70,6 @@
 | [docs/TOOLING.md](docs/TOOLING.md) | Инструменты разработки, Godot MCP, Docker, тесты |
 | [docs/SKILLS.md](docs/SKILLS.md) | Как работают Rules и Skills без ручных команд |
 | [docs/CI_RELEASE.md](docs/CI_RELEASE.md) | Модель релизных каналов (`dev` / `stable`) и пайплайн GitHub Actions |
+| [docs/PERF_AUDIT.md](docs/PERF_AUDIT.md) | Отчёт аудита мобильной производительности (`60/30 FPS`, `_draw()`, Gzip) |
 | [GDD/Chip Tycoon Simulator.md](GDD/Chip%20Tycoon%20Simulator.md) | Канонический Game Design Document (механики и баланс) |
 | [GDD/technical GDD.md](GDD/technical%20GDD.md) | Спецификация серверных модулей, античита и мобильной сети |

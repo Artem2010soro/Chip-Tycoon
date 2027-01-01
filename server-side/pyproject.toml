@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "chip-tycoon-server"
-version = "0.1.0.dev7" # PEP 440 mapping for SemVer 0.1.0-dev.7
+version = "0.1.0"
 description = "Authoritative Modular Monolith Backend for Chip Tycoon Simulator (Silicon & Server Tycoon)"
 requires-python = ">=3.12"
 dependencies = [

@@ -65,6 +65,7 @@ func _build_shell() -> void:
 		var instance: Control = packed.instantiate()
 		instance.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		instance.visible = false
+		instance.process_mode = Node.PROCESS_MODE_DISABLED
 		_screen_container.add_child(instance)
 		_screens[tab_id] = instance
 
@@ -82,7 +83,9 @@ func switch_to_tab(tab_id: int) -> void:
 		return
 	for id in _screens.keys():
 		var screen_node: Control = _screens[id]
-		screen_node.visible = (int(id) == tab_id)
+		var is_active := (int(id) == tab_id)
+		screen_node.visible = is_active
+		screen_node.process_mode = Node.PROCESS_MODE_INHERIT if is_active else Node.PROCESS_MODE_DISABLED
 
 	GameState.active_tab = tab_id
 	EventBus.tab_changed.emit(tab_id)

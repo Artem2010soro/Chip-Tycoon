@@ -1,29 +1,36 @@
 class_name FontRegistry
 extends RefCounted
-## Загрузчик встроенных моноширинных шрифтов TechMono напрямую через FreeType (без зависимости от .import кэша).
+## Загрузчик открытых шрифтов SIL OFL 1.1: TechMono (JetBrains Mono) для цифр/телеметрии и TechUI (IBM Plex Sans) для заголовков (0 аллокаций в _draw).
 
-static var _regular: FontFile
-static var _bold: FontFile
+static var _mono_regular: FontFile
+static var _mono_bold: FontFile
+static var _ui_regular: FontFile
+static var _ui_bold: FontFile
 static var _theme_patched: bool = false
 
 
 static func get_regular() -> Font:
-	if _regular == null:
-		_regular = FontFile.new()
-		var err := _regular.load_dynamic_font("res://assets/fonts/TechMono-Regular.ttf")
-		if err != OK:
-			push_warning("FontRegistry: fallback to default theme font for Regular")
-			return ThemeDB.fallback_font
-	return _regular
+	if _mono_regular == null:
+		_mono_regular = _load_ttf("res://assets/fonts/TechMono-Regular.ttf", ThemeDB.fallback_font)
+	return _mono_regular
 
 
 static func get_bold() -> Font:
-	if _bold == null:
-		_bold = FontFile.new()
-		var err := _bold.load_dynamic_font("res://assets/fonts/TechMono-Bold.ttf")
-		if err != OK:
-			return get_regular()
-	return _bold
+	if _mono_bold == null:
+		_mono_bold = _load_ttf("res://assets/fonts/TechMono-Bold.ttf", get_regular())
+	return _mono_bold
+
+
+static func get_ui_regular() -> Font:
+	if _ui_regular == null:
+		_ui_regular = _load_ttf("res://assets/fonts/TechUI-Regular.ttf", get_regular())
+	return _ui_regular
+
+
+static func get_ui_bold() -> Font:
+	if _ui_bold == null:
+		_ui_bold = _load_ttf("res://assets/fonts/TechUI-Bold.ttf", get_bold())
+	return _ui_bold
 
 
 static func apply_to_project_theme() -> void:
@@ -39,3 +46,12 @@ static func apply_to_project_theme() -> void:
 	theme.set_font("font", "Label", reg)
 	theme.set_font("font", "Button", bold)
 	theme.set_font("font", "ProgressBar", bold)
+
+
+static func _load_ttf(res_path: String, fallback: Font) -> Font:
+	var ff := FontFile.new()
+	var err := ff.load_dynamic_font(res_path)
+	if err != OK:
+		push_warning("FontRegistry: fallback font used for %s" % res_path)
+		return fallback
+	return ff

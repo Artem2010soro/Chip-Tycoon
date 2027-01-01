@@ -166,6 +166,10 @@ func claim_spontaneous_ad_bonus() -> Dictionary:
 	return _consume(BackendGateway.claim_spontaneous_ad_bonus())
 
 
+func verify_iap_receipt(store: String, product_id: String, purchase_token: String, receipt_signature: String) -> Dictionary:
+	return _consume(BackendGateway.verify_iap_receipt(store, product_id, purchase_token, receipt_signature))
+
+
 func _consume(resp: Dictionary) -> Dictionary:
 	if resp.get("ok", false):
 		_apply_state_patch(resp.get("data", {}))

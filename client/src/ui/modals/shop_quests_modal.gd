@@ -94,11 +94,15 @@ func _render_offers() -> void:
 			"button_text": str(offer.get("price_label", "ПОЛУЧИТЬ")),
 			"state": UpgradeCard.ActionState.AVAILABLE if affordable else UpgradeCard.ActionState.UNAFFORDABLE,
 		})
+		var offer_kind := str(offer.get("kind", ""))
 		card.action_pressed.connect(func(oid: String):
 			if oid == "ad_boost_x2":
 				RewardedAdsService.show_rewarded_ad(RewardedAdsService.Placement.PROFIT_BOOST_X2)
+			elif offer_kind in ["iap", "iap_mock"]:
+				MobileSdkBridge.purchase_iap(oid)
 			else:
-				GameState.purchase_shop_offer(oid)
+				var r := GameState.purchase_shop_offer(oid)
+				AudioHaptics.play_sfx("upgrade" if r.get("ok", false) else "alert", 14)
 		)
 		_list_vbox.add_child(card)
 

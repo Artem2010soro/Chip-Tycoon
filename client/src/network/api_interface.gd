@@ -126,3 +126,8 @@ func buy_pvp_exploit(_request: Dictionary) -> Dictionary:
 func claim_spontaneous_ad_bonus(_request: Dictionary) -> Dictionary:
 	push_error("ApiInterface.claim_spontaneous_ad_bonus() is not implemented")
 	return {}
+
+
+func verify_iap_receipt(_request: Dictionary) -> Dictionary:
+	push_error("ApiInterface.verify_iap_receipt() is not implemented")
+	return {}

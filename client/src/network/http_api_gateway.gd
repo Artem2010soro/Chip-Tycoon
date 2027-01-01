@@ -132,6 +132,10 @@ func claim_spontaneous_ad_bonus(request: Dictionary) -> Dictionary:
 	return _authed_call(HTTPClient.METHOD_POST, "/monetization/spontaneous-bonus", request)
 
 
+func verify_iap_receipt(request: Dictionary) -> Dictionary:
+	return _authed_call(HTTPClient.METHOD_POST, "/monetization/verify-iap", request)
+
+
 func update_dc_allocation(request: Dictionary) -> Dictionary:
 	return _authed_call(HTTPClient.METHOD_POST, "/datacenter/allocation", request)
 

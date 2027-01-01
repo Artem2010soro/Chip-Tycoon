@@ -192,7 +192,8 @@ def _build_default_shop() -> dict[str, Any]:
             {"id": "ad_boost_x2", "kind": "ad_boost", "title": "БУСТ ПРОФИТА ×2", "subtitle": "РЕКЛАМНЫЙ БОНУС · +15 МИН К ТАЙМЕРУ", "reward_text": "×2 ДОХОД ЦОД", "price_label": "▶ РЕКЛАМА (0 💎)", "cost_crystals": 0, "money_grant": 0.0, "crystals_grant": 0, "boost_sec_grant": 900},
             {"id": "cash_pack_small", "kind": "currency_exchange", "title": "ТРАНШ ИНВЕСТОРА", "subtitle": "МГНОВЕННЫЙ ОБМЕН КРИСТАЛЛОВ НА ВАЛЮТУ", "reward_text": "+$1.50B", "price_label": "💎 40", "cost_crystals": 40, "money_grant": 1500000000.0, "crystals_grant": 0, "boost_sec_grant": 0},
             {"id": "cash_pack_mega", "kind": "currency_exchange", "title": "ВЕНЧУРНЫЙ ФОНД ИИ", "subtitle": "КРУПНЫЙ КАПИТАЛ ДЛЯ АПГРЕЙДА ЦОД И ЛАБЫ", "reward_text": "+$6.50B", "price_label": "💎 150", "cost_crystals": 150, "money_grant": 6500000000.0, "crystals_grant": 0, "boost_sec_grant": 0},
-            {"id": "crystal_pack_starter", "kind": "iap_mock", "title": "КОНТЕЙНЕР КРИСТАЛЛОВ", "subtitle": "ТЕСТОВЫЙ ПАКЕТ (S2S IAP)", "reward_text": "+200 💎", "price_label": "ТЕСТ +200 💎", "cost_crystals": 0, "money_grant": 0.0, "crystals_grant": 200, "boost_sec_grant": 0},
+            {"id": "iap_crystals_200", "kind": "iap", "title": "КОНТЕЙНЕР КРИСТАЛЛОВ", "subtitle": "STORE BILLING · ВЕРИФИКАЦИЯ ЧЕКА S2S", "reward_text": "+200 💎", "price_label": "STORE +200 💎", "cost_crystals": 0, "money_grant": 0.0, "crystals_grant": 200, "boost_sec_grant": 0},
+            {"id": "iap_crystals_600", "kind": "iap", "title": "КРЕМНИЕВЫЙ РЕЗЕРВ", "subtitle": "STORE BILLING · ВЕРИФИКАЦИЯ ЧЕКА S2S", "reward_text": "+600 💎", "price_label": "STORE +600 💎", "cost_crystals": 0, "money_grant": 0.0, "crystals_grant": 600, "boost_sec_grant": 0},
         ],
         "cosmetics": [
             {"id": "skin_chip_default", "slot": "chip", "title": "КРЕМНИЙ STANDARD", "subtitle": "БАЗОВЫЙ ТЕХНИЧЕСКИЙ КОРПУС ЧИПА", "cost_crystals": 0, "owned": True},

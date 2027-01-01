@@ -1,10 +1,13 @@
 extends MarginContainer
-## Главный экран Вкладки 3 — Дата-центр / ЦОД (US-201): телеметрия, мнемосхема, баланс мощностей и апгрейды.
+## Главный экран Вкладки 3 — Дата-центр / ЦОД (US-201, US-601): телеметрия, советник фазы прогрессии, мнемосхема, баланс мощностей и апгрейды.
+
+const ProgressionBalanceScript = preload("res://src/domain/calculators/progression_balance_calc.gd")
 
 var _gross_card: StatMiniCard
 var _elec_card: StatMiniCard
 var _net_card: StatMiniCard
 var _eco_badge: Label
+var _advisor_lbl: Label
 var _spontaneous_ad_btn: Button
 var _mnemonic: DatacenterMnemonicView
 var _alloc_card: DatacenterAllocationCard
@@ -82,6 +85,12 @@ func _build_ui() -> void:
 	stats_row.add_child(_elec_card)
 	stats_row.add_child(_net_card)
 
+	_advisor_lbl = Label.new()
+	_advisor_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_advisor_lbl.add_theme_font_size_override("font_size", 17)
+	_advisor_lbl.add_theme_color_override("font_color", UiPalette.TEXT_SECONDARY)
+	root.add_child(_advisor_lbl)
+
 	# 2. Центральная интерактивная трёхколоночная мнемосхема
 	_mnemonic = DatacenterMnemonicView.new()
 	_mnemonic.rack_selected.connect(func(_rack_id: String): _rebuild_bottom_cards())
@@ -139,6 +148,18 @@ func _refresh_top_and_cooldown() -> void:
 	var saving := bool(eco.get("power_saving_active", false))
 	_eco_badge.text = "⚠ ЗАЩИТА ОТ БАНКРОТСТВА (ЭКО)" if saving else "⚡ ЭНЕРГОСЕТЬ В НОРМЕ"
 	_eco_badge.add_theme_color_override("font_color", UiPalette.ACCENT_RED if saving else UiPalette.ACCENT_EMERALD)
+	if _advisor_lbl != null:
+		var prog := ProgressionBalanceScript.evaluate_progression_stage(
+			GameState.chip_designer.get("unlocked_classes", ["CPU", "GPU"]),
+			int(GameState.chip_designer.get("max_unlocked_grid", 5)),
+			float(GameState.profile.get("datacenter_power", 0.0)),
+			float(GameState.datacenter.get("cpu_bottleneck_pct", 0.0)),
+			float(GameState.datacenter.get("system_throttling_pct", 0.0)),
+			ProgressionBalanceScript.sum_infinite_levels(GameState.laboratory)
+		)
+		_advisor_lbl.text = "%s  ·  %s" % [str(prog["phase_label"]), str(prog["advisor_hint"])]
+		var has_warn := str(prog["advisor_code"]) in ["CPU_BOTTLENECK", "INFRA_THROTTLE"]
+		_advisor_lbl.add_theme_color_override("font_color", UiPalette.ACCENT_AMBER if has_warn else UiPalette.ACCENT_CYAN)
 	_mnemonic.set_telemetry(GameState.datacenter, eco)
 	_alloc_card.refresh_cooldown(int(GameState.datacenter.get("allocation_cooldown_until_utc", 0)))
 	_sub_tabs.set_tab_dot("inventory", "cyan" if not GameState.chip_inventory.is_empty() else "")
@@ -188,7 +209,10 @@ func _rebuild_bottom_cards() -> void:
 			"button_text": btn_txt,
 			"state": st,
 		})
-		card.action_pressed.connect(func(id: String): GameState.upgrade_dc_infra(id))
+		card.action_pressed.connect(func(id: String):
+			var r := GameState.upgrade_dc_infra(id)
+			AudioHaptics.play_sfx("upgrade" if r.get("ok", false) else "alert", 16)
+		)
 		_cards_grid.add_child(card)
 
 
@@ -221,5 +245,8 @@ func _populate_inventory_cards() -> void:
 			"button_text": "МОНТАЖ В СТОЙКУ",
 			"state": UpgradeCard.ActionState.EQUIP_READY,
 		})
-		card.action_pressed.connect(func(id: String): GameState.mount_dc_chip(id, target_rack))
+		card.action_pressed.connect(func(id: String):
+			var r := GameState.mount_dc_chip(id, target_rack)
+			AudioHaptics.play_sfx("upgrade" if r.get("ok", false) else "alert", 16)
+		)
 		_cards_grid.add_child(card)

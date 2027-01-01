@@ -12,6 +12,7 @@ from fastapi import HTTPException
 from app.core.config import settings
 
 IAP_CATALOG_CRYSTALS: dict[str, int] = {
+    "crystal_pack_starter": 200,
     "iap_crystals_200": 200,
     "iap_crystals_600": 600,
     "iap_crystals_1500": 1500,

@@ -1,5 +1,7 @@
 extends MarginContainer
-## Экран Вкладки 2 — Конструктор чипов (US-202): выбор CPU/GPU/TPU, сетка подложки, режим «Схема ↔ Тепловизор», палитра и выпуск.
+## Экран Вкладки 2 — Конструктор чипов (US-202, US-601): выбор CPU/GPU/TPU, сетка 4x4..7x7, GPU-тепловизор, прогноз ROI и выпуск.
+
+const ProgressionBalanceScript = preload("res://src/domain/calculators/progression_balance_calc.gd")
 
 const BRUSH_ITEMS := [
 	{"id": "core", "label": "ЯДРО"},
@@ -196,7 +198,7 @@ func _load_from_state() -> void:
 	if cd.is_empty():
 		return
 	_chip_class = str(cd.get("selected_class", "CPU"))
-	_grid_size = clampi(int(cd.get("grid_size", 4)), 4, 6)
+	_grid_size = clampi(int(cd.get("grid_size", 4)), 4, 7)
 	_name_edit.text = str(cd.get("draft_name", "TITAN-X4"))
 	_grid_btn.text = "СЕТКА %d×%d" % [_grid_size, _grid_size]
 	_canvas.load_cells(_grid_size, cd.get("draft_cells", []))
@@ -213,7 +215,7 @@ func _on_class_selected(cls_id: String, _idx: int) -> void:
 
 func _on_cycle_grid_size() -> void:
 	AudioHaptics.tap_feedback()
-	var max_g := clampi(int(GameState.chip_designer.get("max_unlocked_grid", 5)), 4, 6)
+	var max_g := clampi(int(GameState.chip_designer.get("max_unlocked_grid", 5)), 4, 7)
 	var prev_cells := _canvas.export_cells()
 	_grid_size = 4 if _grid_size >= max_g else (_grid_size + 1)
 	_grid_btn.text = "СЕТКА %d×%d" % [_grid_size, _grid_size]
@@ -266,10 +268,18 @@ func _recalculate_preview() -> void:
 		warn_parts.append("⚠ Нет ШИНЫ (-12%)")
 	var warn_str := ("  ·  " + " · ".join(warn_parts)) if not warn_parts.is_empty() else ""
 
-	_hint_label.text = "Соседство: %+.0f%%  ·  Пик: %d°C  ·  Склад: %d шт.%s" % [
+	var farm_pct := int(GameState.economy.get("allocation", {}).get("farm_pct", 65))
+	var roi_min := ProgressionBalanceScript.estimate_chip_payback_minutes(
+		float(_last_eval.get("fabrication_cost", 120000000.0)),
+		float(_last_eval.get("compute_score", 1.0)),
+		"datacenter",
+		farm_pct
+	)
+
+	_hint_label.text = "Соседство: %+.0f%%  ·  Пик: %d°C  ·  Окуп. ЦОД: ~%.1f мин%s" % [
 		float(_last_eval["adjacency_bonus_pct"]),
 		int(roundf(float(_last_eval["peak_cell_temp_c"]))),
-		GameState.chip_inventory.size(),
+		roi_min,
 		warn_str,
 	]
 	_refresh_unlocks_and_costs()
@@ -286,7 +296,6 @@ func _refresh_unlocks_and_costs() -> void:
 
 
 func _fabricate(target: String) -> void:
-	AudioHaptics.tap_feedback()
 	var bp := {
 		"chip_class": _chip_class,
 		"model_name": _name_edit.text.strip_edges(),
@@ -295,6 +304,7 @@ func _fabricate(target: String) -> void:
 	}
 	var resp := GameState.fabricate_chip(bp, target)
 	if resp.get("ok", false):
+		AudioHaptics.play_sfx("fabricate", 20)
 		var c: Dictionary = resp["data"].get("chip", {})
 		_hint_label.text = "✅ Выпущен %s %s (%s) → %s!" % [
 			str(c.get("chip_class", "")),
@@ -303,4 +313,5 @@ func _fabricate(target: String) -> void:
 			"РЫНОК" if target == "market" else "СКЛАД ЦОД",
 		]
 	else:
+		AudioHaptics.play_sfx("alert", 25)
 		_hint_label.text = "⚠ " + str(resp.get("error", {}).get("message", "Ошибка выпуска чипа."))

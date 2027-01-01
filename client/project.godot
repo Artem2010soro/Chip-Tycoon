@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Chip Tycoon Simulator"
 config/description="Silicon & Server Tycoon — mobile chip engineering and datacenter management simulator"
-config/version="0.1.0-dev.7"
+config/version="0.1.0"
 run/main_scene="res://src/ui/shell/app_shell.tscn"
 config/features=PackedStringArray("4.8", "Mobile")
 config/icon="res://icon.svg"
@@ -25,6 +25,7 @@ AudioHaptics="*res://src/autoload/audio_haptics.gd"
 BackendGateway="*res://src/autoload/backend_gateway.gd"
 GameState="*res://src/autoload/game_state.gd"
 UpdateService="*res://src/autoload/update_service.gd"
+MobileSdkBridge="*res://src/autoload/mobile_sdk_bridge.gd"
 RewardedAdsService="*res://src/autoload/rewarded_ads_service.gd"
 
 [display]

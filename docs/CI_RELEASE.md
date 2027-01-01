@@ -27,8 +27,8 @@ push в dev / main, тег v*.*.* или ручной workflow_dispatch
   ├──► JDK 17 + Godot 4.8 Headless + Export Templates (кэш actions/cache)
   ├──► Android SDK 36 (cmdline-tools;latest, platform-tools, build-tools;36.1.0, platforms;android-36)
   ├──► Постоянный ключ подписи APK (secrets.ANDROID_KEYSTORE_BASE64 или кэшируемый ci-persistent-dev.keystore)
-  ├──► Headless Smoke Tests: stage0_smoke_test + stage1_smoke_test + stage1_updater_smoke_test
-  ├──► Сборка подписанного ChipTycoon-v<VER>.apk (versionCode = 100 + GITHUB_RUN_NUMBER)
+  ├──► Server Pytest Gate (20/20) + Headless Smoke Tests: stage0..stage4, stage6 + live Uvicorn E2E (stage5 & stage6)
+  ├──► Сборка подписанного ChipTycoon-v<VER>.apk (+ опционально Android AAB .aab; versionCode = 100 + GITHUB_RUN_NUMBER)
   ├──► Генерация update-manifest.json (version, version_code, channel, apk_url, apk_sha256, apk_size_bytes)
   ├──► Публикация APK + update-manifest.json в GitHub Release v<VER>
   └──► Обновление указателя канала channel-dev / channel-stable свежим update-manifest.json

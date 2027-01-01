@@ -194,6 +194,15 @@ func claim_spontaneous_ad_bonus() -> Dictionary:
 	return _finish(_adapter.claim_spontaneous_ad_bonus(ApiEnvelopeScript.make_request()))
 
 
+func verify_iap_receipt(store: String, product_id: String, purchase_token: String, receipt_signature: String) -> Dictionary:
+	return _finish(_adapter.verify_iap_receipt(ApiEnvelopeScript.make_request({
+		"store": store,
+		"product_id": product_id,
+		"purchase_token": purchase_token,
+		"receipt_signature": receipt_signature,
+	})))
+
+
 func _on_http_status_updated(state_name: String, latency_ms: int) -> void:
 	network_status = state_name
 	last_latency_ms = latency_ms

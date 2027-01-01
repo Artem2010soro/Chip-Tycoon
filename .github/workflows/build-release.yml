@@ -10,9 +10,13 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Опциональный тег релиза (например v0.1.0-dev.3) для ручной публикации в GitHub Releases"
+        description: "Опциональный тег релиза (например v1.0.0) для ручной публикации в GitHub Releases"
         required: false
         default: ""
+      export_aab:
+        description: "Дополнительно собрать Google Play App Bundle (.aab) через Gradle"
+        required: false
+        default: "false"
 
 concurrency:
   group: apk-build-release
@@ -142,6 +146,7 @@ jobs:
           godot --headless --path client res://src/tests/stage2_smoke_test.tscn
           godot --headless --path client res://src/tests/stage3_smoke_test.tscn
           godot --headless --path client res://src/tests/stage4_smoke_test.tscn
+          godot --headless --path client res://src/tests/stage6_smoke_test.tscn
 
           APP_ENV=test STORAGE_BACKEND=memory /tmp/ct-server-venv/bin/uvicorn app.main:app --app-dir server-side --host 127.0.0.1 --port 18080 &
           UVICORN_PID=$!
@@ -151,6 +156,7 @@ jobs:
             sleep 0.3
           done
           CHIP_TYCOON_TEST_API_URL="http://127.0.0.1:18080/api/v1" godot --headless --path client res://src/tests/stage5_smoke_test.tscn
+          CHIP_TYCOON_TEST_API_URL="http://127.0.0.1:18080/api/v1" godot --headless --path client res://src/tests/stage6_smoke_test.tscn
           kill ${UVICORN_PID} 2>/dev/null || true
 
       - name: Stamp Version, Export Signed APK & Generate update-manifest.json
@@ -185,6 +191,14 @@ jobs:
           GODOT_ANDROID_KEYSTORE_DEBUG_USER="${KS_USER}" \
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="${KS_PASS}" \
           godot --headless --path client --export-debug "Android" "${GITHUB_WORKSPACE}/${APK_FILE}"
+
+          if [[ "${{ github.event.inputs.export_aab }}" == "true" ]]; then
+            AAB_FILE="builds/android/ChipTycoon-v${VER}.aab"
+            GODOT_ANDROID_KEYSTORE_DEBUG_PATH="${KS_PATH}" \
+            GODOT_ANDROID_KEYSTORE_DEBUG_USER="${KS_USER}" \
+            GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="${KS_PASS}" \
+            godot --headless --path client --export-debug "Android AAB" "${GITHUB_WORKSPACE}/${AAB_FILE}" || true
+          fi
 
           test -f "${APK_FILE}"
           APK_SHA256=$(sha256sum "${APK_FILE}" | awk '{print $1}')
@@ -235,21 +249,27 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          CH_TAG="channel-${{ steps.export-apk.outputs.channel }}"
           MANIFEST="${{ steps.export-apk.outputs.manifest_path }}"
           VER="${{ steps.export-apk.outputs.version }}"
+          TARGETS=("channel-${{ steps.export-apk.outputs.channel }}")
+          if [[ "${{ steps.export-apk.outputs.channel }}" == "stable" ]]; then
+            TARGETS+=("channel-dev")
+          fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -fa "${CH_TAG}" -m "Rolling ${CH_TAG} pointer -> v${VER}"
-          git push --force origin "refs/tags/${CH_TAG}"
 
-          if gh release view "${CH_TAG}" >/dev/null 2>&1; then
-            gh release upload "${CH_TAG}" "${MANIFEST}" --clobber
-            gh release edit "${CH_TAG}" --title "Update Channel Pointer (${CH_TAG} -> v${VER})" --prerelease
-          else
-            gh release create "${CH_TAG}" "${MANIFEST}" \
-              --title "Update Channel Pointer (${CH_TAG} -> v${VER})" \
-              --notes "Автоматический указатель актуальной версии канала ${CH_TAG} для внутриигровой системы обновления." \
-              --prerelease
-          fi
+          for CH_TAG in "${TARGETS[@]}"; do
+            git tag -fa "${CH_TAG}" -m "Rolling ${CH_TAG} pointer -> v${VER}"
+            git push --force origin "refs/tags/${CH_TAG}"
+
+            if gh release view "${CH_TAG}" >/dev/null 2>&1; then
+              gh release upload "${CH_TAG}" "${MANIFEST}" --clobber
+              gh release edit "${CH_TAG}" --title "Update Channel Pointer (${CH_TAG} -> v${VER})" --prerelease
+            else
+              gh release create "${CH_TAG}" "${MANIFEST}" \
+                --title "Update Channel Pointer (${CH_TAG} -> v${VER})" \
+                --notes "Автоматический указатель актуальной версии канала ${CH_TAG} для внутриигровой системы обновления." \
+                --prerelease
+            fi
+          done

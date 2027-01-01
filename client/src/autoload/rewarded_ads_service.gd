@@ -17,19 +17,28 @@ var spontaneous_bonus_ready: bool = true
 var _spontaneous_timer: float = 0.0
 
 
+func _ready() -> void:
+	set_process(not spontaneous_bonus_ready)
+
+
 func _process(delta: float) -> void:
 	if spontaneous_bonus_ready:
+		set_process(false)
 		return
 	_spontaneous_timer += delta
 	if _spontaneous_timer >= SPONTANEOUS_INTERVAL_SEC:
 		_spontaneous_timer = 0.0
 		spontaneous_bonus_ready = true
+		set_process(false)
 		EventBus.spontaneous_bonus_changed.emit(true)
 
 
-## Запускает показ рекламы за вознаграждение и выполняет соответствующее действие через GameState/BackendGateway.
+## Запускает показ рекламы за вознаграждение через MobileSdkBridge и выполняет соответствующее действие через GameState/BackendGateway.
 func show_rewarded_ad(placement: Placement, context: Dictionary = {}) -> Dictionary:
 	AudioHaptics.tap_feedback(12)
+	var ad_session := MobileSdkBridge.present_rewarded_ad(str(Placement.keys()[int(placement)]).to_lower())
+	if not bool(ad_session.get("shown", false)):
+		return {"ok": false, "error": {"code": "AD_NOT_READY", "message": "Рекламный ролик сейчас недоступен."}}
 	ads_watched_session += 1
 	var resp: Dictionary = {}
 
@@ -50,6 +59,7 @@ func show_rewarded_ad(placement: Placement, context: Dictionary = {}) -> Diction
 			if resp.get("ok", false):
 				spontaneous_bonus_ready = false
 				_spontaneous_timer = 0.0
+				set_process(true)
 				EventBus.spontaneous_bonus_changed.emit(false)
 
 	if resp.get("ok", false):

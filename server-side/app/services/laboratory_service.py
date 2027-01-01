@@ -9,6 +9,7 @@ from fastapi import HTTPException
 
 from app.services.chip_validator import round1
 from app.services.datacenter_economy import recompute_full_simulation
+from app.services.progression_balance import resolve_tech_node_label
 
 
 def extract_lab_bonuses(laboratory: dict[str, Any]) -> dict[str, Any]:
@@ -81,6 +82,7 @@ def _apply_completed_tech(state: dict[str, Any], tech: dict[str, Any]) -> None:
             unlocked.append("TPU")
         tech["current_effect"] = "TPU ОТКРЫТ"
         tech["next_effect"] = ""
+        _sync_profile_tech_node(state)
     elif tid == "tech_cache_l3":
         tech["current_effect"] = f"+{12 + new_lvl * 6}% СОСЕДСТВО"
         tech["next_effect"] = f"+{12 + (new_lvl + 1) * 6}% СОСЕДСТВО"
@@ -88,7 +90,8 @@ def _apply_completed_tech(state: dict[str, Any], tech: dict[str, Any]) -> None:
         next_g = min(7, max(4, 4 + new_lvl))
         state["chip_designer"]["max_unlocked_grid"] = max(int(state["chip_designer"].get("max_unlocked_grid", 5)), next_g)
         tech["current_effect"] = f"СЕТКА {next_g}×{next_g}"
-        tech["next_effect"] = f"СЕТКА {min(7, next_g + 1)}×{min(7, next_g + 1)}"
+        tech["next_effect"] = f"СЕТКА {next_g + 1}×{next_g + 1}" if next_g < 7 else "МАКС 7×7"
+        _sync_profile_tech_node(state)
     elif tid == "tech_market_slot":
         _unlock_or_add_market_slot(state["market"])
         open_cnt = sum(1 for s in state["market"].get("slots", []) if bool(s.get("unlocked", False)))
@@ -111,6 +114,18 @@ def _apply_completed_tech(state: dict[str, Any], tech: dict[str, Any]) -> None:
     elif tid == "tech_inf_tdp":
         tech["current_effect"] = f"+{new_lvl * 3}% TDP"
         tech["next_effect"] = f"+{(new_lvl + 1) * 3}% TDP"
+
+
+def _sync_profile_tech_node(state: dict[str, Any]) -> None:
+    cd = state.get("chip_designer", {})
+    node_lbl = resolve_tech_node_label(
+        int(cd.get("max_unlocked_grid", 5)),
+        list(cd.get("unlocked_classes", ["CPU", "GPU"])),
+    )
+    if "profile" in state:
+        state["profile"]["tech_node_label"] = node_lbl
+        if isinstance(state["profile"].get("stats"), dict):
+            state["profile"]["stats"]["max_tech_node"] = node_lbl
 
 
 def _unlock_or_add_market_slot(market: dict[str, Any]) -> None:
