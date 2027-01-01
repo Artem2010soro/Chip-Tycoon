@@ -141,6 +141,14 @@ func mutate_clan(action: String, extra: Dictionary = {}) -> Dictionary:
 	return _finish(_adapter.mutate_clan(ApiEnvelopeScript.make_request(payload)))
 
 
+func buy_pvp_exploit(exploit_id: String) -> Dictionary:
+	return _finish(_adapter.buy_pvp_exploit(ApiEnvelopeScript.make_request({"exploit_id": exploit_id})))
+
+
+func claim_spontaneous_ad_bonus() -> Dictionary:
+	return _finish(_adapter.claim_spontaneous_ad_bonus(ApiEnvelopeScript.make_request()))
+
+
 func _finish(response: Dictionary) -> Dictionary:
 	if response.get("ok", false):
 		TimeService.sync_with_server_utc(int(response.get("server_utc", 0)))

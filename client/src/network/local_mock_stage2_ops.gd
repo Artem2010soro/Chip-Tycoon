@@ -7,6 +7,7 @@ const ChipCalculatorScript = preload("res://src/domain/calculators/chip_calculat
 const MarketCurveScript = preload("res://src/domain/calculators/market_curve.gd")
 const DatacenterCalcScript = preload("res://src/domain/calculators/datacenter_calculator.gd")
 const LabProgressionScript = preload("res://src/domain/calculators/lab_progression_calc.gd")
+const ClanCalculatorScript = preload("res://src/domain/calculators/clan_calculator.gd")
 
 const AFK_MODAL_THRESHOLD_SEC := 120
 
@@ -23,6 +24,8 @@ static func recompute_full_simulation(state: Dictionary, now_utc: int) -> void:
 	for mslot in market.get("slots", []):
 		MarketCurveScript.evaluate_slot_listing(mslot, trend, now_utc)
 		market_sum += float(mslot.get("income_per_min", 0.0))
+	var clan_share := ClanCalculatorScript.player_clan_income_per_min(state.get("clan", {}), str(state["profile"].get("player_id", "")))
+	market_sum += clan_share
 
 	var dc: Dictionary = state["datacenter"]
 	var eco: Dictionary = state["economy"]
@@ -302,6 +305,8 @@ static func fabricate_chip(req_id: String, state: Dictionary, payload: Dictionar
 	state["profile"]["best_chip_score"] = maxf(float(state["profile"]["best_chip_score"]), float(new_chip["compute_score"]))
 	state["profile"]["stats"]["best_chip_score"] = state["profile"]["best_chip_score"]
 	state["profile"]["stats"]["chips_released"] = int(state["profile"]["stats"]["chips_released"]) + 1
+	if bool(state.get("clan", {}).get("in_clan", false)):
+		ClanCalculatorScript.sync_player_best_chip(state["clan"], str(state["profile"].get("nickname", "Asortini")), chip_class, model_name, float(new_chip["compute_score"]))
 	recompute_full_simulation(state, now_utc)
 
 	return ApiEnvelopeScript.make_success(req_id, {

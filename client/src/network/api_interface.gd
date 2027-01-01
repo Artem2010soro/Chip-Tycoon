@@ -116,3 +116,13 @@ func execute_pvp_hack(_request: Dictionary) -> Dictionary:
 func mutate_clan(_request: Dictionary) -> Dictionary:
 	push_error("ApiInterface.mutate_clan() is not implemented")
 	return {}
+
+
+func buy_pvp_exploit(_request: Dictionary) -> Dictionary:
+	push_error("ApiInterface.buy_pvp_exploit() is not implemented")
+	return {}
+
+
+func claim_spontaneous_ad_bonus(_request: Dictionary) -> Dictionary:
+	push_error("ApiInterface.claim_spontaneous_ad_bonus() is not implemented")
+	return {}

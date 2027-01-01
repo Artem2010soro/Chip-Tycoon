@@ -20,6 +20,10 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 
+func _ready() -> void:
+	EventBus.shop_updated.connect(func(_s: Dictionary): queue_redraw())
+
+
 func load_cells(p_grid_size: int, cells: Array) -> void:
 	grid_size = clampi(p_grid_size, 4, 6)
 	_cell_map.clear()
@@ -104,9 +108,13 @@ func _draw() -> void:
 	var font_b := FontRegistry.get_bold()
 	var font_r := FontRegistry.get_regular()
 
-	# Корпус микропроцессора и контактные пины по периметру
-	var frame_border := UiPalette.ACCENT_AMBER if thermal_mode else UiPalette.ACCENT_CYAN
-	draw_style_box(ThemeApplier.make_panel(UiPalette.BG_DEEP, frame_border, 22, 2, 0, 0), frame)
+	# Корпус микропроцессора и контактные пины по периметру (с поддержкой косметического скина корпуса)
+	var obsidian_skin := str(GameState.shop.get("equipped_chip_skin", "skin_chip_default")) == "skin_chip_obsidian"
+	var frame_bg := UiPalette.ACCENT_PURPLE_DIM if obsidian_skin else UiPalette.BG_DEEP
+	var frame_border := UiPalette.ACCENT_AMBER if thermal_mode else (UiPalette.ACCENT_PURPLE_LIGHT if obsidian_skin else UiPalette.ACCENT_CYAN)
+	draw_style_box(ThemeApplier.make_panel(frame_bg, frame_border, 22, 2, 0, 0), frame)
+	if obsidian_skin:
+		draw_string(font_r, frame.position + Vector2(18, 16), "OBSIDIAN CARBON", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiPalette.ACCENT_PURPLE_LIGHT)
 	for p in range(grid_size * 2):
 		var t := (float(p) + 0.5) / float(grid_size * 2)
 		var px := board.position.x + t * board.size.x

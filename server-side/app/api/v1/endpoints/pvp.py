@@ -4,6 +4,7 @@ from fastapi import APIRouter, Header
 
 from app.core.time_utils import utc_now_ts
 from app.schemas.common import ApiResponse, CurrencyBalances
+from app.services.pvp_simulator import resolve_hack
 from app.schemas.pvp import (
     CombatVectorsDTO,
     ExecuteHackRequest,
@@ -91,9 +92,36 @@ async def reroll_pvp_targets_stub(body: RerollTargetsRequest) -> ApiResponse[Pvp
 
 @router.post("/hack", response_model=ApiResponse[PvpMutationResponse])
 async def execute_pvp_hack_stub(body: ExecuteHackRequest) -> ApiResponse[PvpMutationResponse]:
-    """Стаб проведения тактического взлома ЦОД по 3 боевым векторам."""
+    """Проведение тактического взлома ЦОД по 3 боевым векторам через pvp_simulator.resolve_hack."""
+    pvp = _build_stub_pvp()
+    outcome = resolve_hack(
+        pvp.attacker_vectors.model_dump(),
+        {"compute": 4900.0, "network": 4100.0, "defense": 4800.0},
+        pvp.hack_rating,
+        1492,
+        body.payload.exploit_id,
+        320000000.0,
+        8,
+    )
+    pvp.hack_rating = max(800, pvp.hack_rating + int(outcome["elo_delta"]))
+    pvp.last_battle = PvpBattleReportDTO(
+        battle_id=f"btl_{body.request_id.hex[:10]}",
+        opponent_name="VoltMaster [GRID]",
+        victory=bool(outcome["victory"]),
+        breach_score_pct=int(outcome["breach_score_pct"]),
+        vectors_won=int(outcome["vectors_won"]),
+        exploit_used=str(outcome["exploit_used"]),
+        money_delta=float(outcome["money_delta"]),
+        tech_points_delta=int(outcome["tech_points_delta"]),
+        elo_delta=int(outcome["elo_delta"]),
+        occurred_utc=utc_now_ts(),
+    )
     resp = PvpMutationResponse(
-        pvp=_build_stub_pvp(),
-        currencies=CurrencyBalances(money=9980000000.0, crystals=251, tech_points=43),
+        pvp=pvp,
+        currencies=CurrencyBalances(
+            money=9660000000.0 + float(outcome["money_delta"]),
+            crystals=251,
+            tech_points=35 + int(outcome["tech_points_delta"]),
+        ),
     )
     return ApiResponse.success(data=resp, request_id=body.request_id)

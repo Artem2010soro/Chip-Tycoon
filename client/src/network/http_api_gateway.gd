@@ -118,6 +118,14 @@ func mutate_clan(request: Dictionary) -> Dictionary:
 	return _stub_response(str(request.get("request_id", "")))
 
 
+func buy_pvp_exploit(request: Dictionary) -> Dictionary:
+	return _stub_response(str(request.get("request_id", "")))
+
+
+func claim_spontaneous_ad_bonus(request: Dictionary) -> Dictionary:
+	return _stub_response(str(request.get("request_id", "")))
+
+
 func _stub_response(req_id: String) -> Dictionary:
 	var id := req_id if not req_id.is_empty() else ApiEnvelopeScript.generate_request_id()
 	return ApiEnvelopeScript.make_error(

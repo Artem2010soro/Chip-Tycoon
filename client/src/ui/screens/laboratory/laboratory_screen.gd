@@ -159,7 +159,12 @@ func _rebuild_slots() -> void:
 				busy_count += 1
 		var card := LabSlotCard.new()
 		card.configure(s)
-		card.speedup_requested.connect(func(idx: int, mode: String): GameState.speedup_lab_research(idx, mode))
+		card.speedup_requested.connect(func(idx: int, mode: String):
+			if mode == "rewarded_ad":
+				RewardedAdsService.show_rewarded_ad(RewardedAdsService.Placement.LAB_SKIP_15M, {"slot_index": idx})
+			else:
+				GameState.speedup_lab_research(idx, mode)
+		)
 		card.unlock_requested.connect(func(idx: int): GameState.unlock_lab_slot(idx))
 		_slots_vbox.add_child(card)
 		_slot_cards.append(card)

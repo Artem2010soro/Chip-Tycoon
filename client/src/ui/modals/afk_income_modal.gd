@@ -81,5 +81,8 @@ func _build_report() -> void:
 
 func _claim(double_via_ad: bool) -> void:
 	AudioHaptics.tap_feedback()
-	GameState.claim_afk_income(double_via_ad)
+	if double_via_ad:
+		RewardedAdsService.show_rewarded_ad(RewardedAdsService.Placement.AFK_DOUBLE)
+	else:
+		GameState.claim_afk_income(false)
 	close_requested.emit()

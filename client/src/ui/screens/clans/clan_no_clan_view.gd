@@ -4,7 +4,9 @@ extends VBoxContainer
 
 signal join_requested(clan_id: String)
 signal create_requested(clan_tag: String, clan_name: String)
+signal claim_chest_requested()
 
+var _kick_chest_btn: Button
 var _search_edit: LineEdit
 var _filter_btn: Button
 var _list_vbox: VBoxContainer
@@ -21,6 +23,19 @@ func _init() -> void:
 
 
 func _build_ui() -> void:
+	_kick_chest_btn = Button.new()
+	_kick_chest_btn.text = "🛡 АНТИ-АБЬЮЗ: ЗАБРАТЬ ЗАРАБОТАННЫЙ СУНДУК ТОП-3"
+	_kick_chest_btn.custom_minimum_size = Vector2(0, 70)
+	_kick_chest_btn.visible = false
+	_kick_chest_btn.add_theme_font_override("font", FontRegistry.get_bold())
+	_kick_chest_btn.add_theme_font_size_override("font_size", 20)
+	ThemeApplier.apply_button_styles(_kick_chest_btn, UiPalette.ACCENT_AMBER, UiPalette.ACCENT_AMBER_CORE, UiPalette.TEXT_ON_EMERALD, 16, 2)
+	_kick_chest_btn.pressed.connect(func():
+		AudioHaptics.tap_feedback()
+		claim_chest_requested.emit()
+	)
+	add_child(_kick_chest_btn)
+
 	var search_panel := TechPanel.new(TechPanel.Tier.CARD, "ПОИСК КОРПОРАЦИИ / КЛАНА", "ЛИМИТ 20 ИНЖЕНЕРОВ", UiPalette.ACCENT_PURPLE_LIGHT, 22, 18)
 	add_child(search_panel)
 
@@ -94,8 +109,10 @@ func _build_ui() -> void:
 	create_panel.body_vbox.add_child(create_btn)
 
 
-func set_recommendations(recs: Array) -> void:
+func set_recommendations(recs: Array, kick_chest_eligible: bool = false) -> void:
 	_cached_recs = recs.duplicate(true)
+	if _kick_chest_btn != null:
+		_kick_chest_btn.visible = kick_chest_eligible
 	_render_list()
 
 

@@ -56,7 +56,13 @@ func claim_idle_income(request: Dictionary) -> Dictionary:
 
 
 func claim_afk_income(request: Dictionary) -> Dictionary:
-	return _exec_stage2(request, func(id: String, p: Dictionary): return Stage2OpsScript.claim_afk_income(id, _state, p))
+	return _exec_stage2(request, func(id: String, p: Dictionary):
+		var r := Stage2OpsScript.claim_afk_income(id, _state, p)
+		if r.get("ok", false) and bool(p.get("double_via_ad", false)):
+			_advance_quest("q_watch_ads", 1)
+			r["data"]["shop"] = _state["shop"].duplicate(true)
+		return r
+	)
 
 
 func update_client_settings(request: Dictionary) -> Dictionary:
@@ -155,6 +161,7 @@ func purchase_shop_offer(request: Dictionary) -> Dictionary:
 			if boost_add > 0:
 				_state["economy"]["boost_multiplier"] = 2.0
 				_state["economy"]["boost_seconds_left"] = int(_state["economy"].get("boost_seconds_left", 0)) + boost_add
+				_advance_quest("q_watch_ads", 1)
 			_save_state()
 			var resp := ApiEnvelopeScript.make_success(
 				req_id,
@@ -258,7 +265,13 @@ func start_lab_research(request: Dictionary) -> Dictionary:
 
 
 func speedup_lab_research(request: Dictionary) -> Dictionary:
-	return _exec_stage2(request, func(id: String, p: Dictionary): return MetaOpsScript.speedup_lab_research(id, _state, p))
+	return _exec_stage2(request, func(id: String, p: Dictionary):
+		var r := MetaOpsScript.speedup_lab_research(id, _state, p)
+		if r.get("ok", false) and str(p.get("mode", "")) == "rewarded_ad":
+			_advance_quest("q_watch_ads", 1)
+			r["data"]["shop"] = _state["shop"].duplicate(true)
+		return r
+	)
 
 
 func unlock_lab_slot(request: Dictionary) -> Dictionary:
@@ -274,11 +287,37 @@ func unlist_market_slot(request: Dictionary) -> Dictionary:
 
 
 func reroll_pvp_targets(request: Dictionary) -> Dictionary:
-	return _exec_stage2(request, func(id: String, p: Dictionary): return MetaOpsScript.reroll_pvp_targets(id, _state, p))
+	return _exec_stage2(request, func(id: String, p: Dictionary):
+		var r := MetaOpsScript.reroll_pvp_targets(id, _state, p)
+		if r.get("ok", false) and str(p.get("mode", "")) == "rewarded_ad":
+			_advance_quest("q_watch_ads", 1)
+			r["data"]["shop"] = _state["shop"].duplicate(true)
+		return r
+	)
+
+
+func buy_pvp_exploit(request: Dictionary) -> Dictionary:
+	return _exec_stage2(request, func(id: String, p: Dictionary): return MetaOpsScript.buy_pvp_exploit(id, _state, p))
 
 
 func execute_pvp_hack(request: Dictionary) -> Dictionary:
-	return _exec_stage2(request, func(id: String, p: Dictionary): return MetaOpsScript.execute_pvp_hack(id, _state, p))
+	return _exec_stage2(request, func(id: String, p: Dictionary):
+		var r := MetaOpsScript.execute_pvp_hack(id, _state, p)
+		if r.get("ok", false):
+			_advance_quest("q_pvp_hacks", 1)
+			r["data"]["shop"] = _state["shop"].duplicate(true)
+		return r
+	)
+
+
+func claim_spontaneous_ad_bonus(request: Dictionary) -> Dictionary:
+	return _exec_stage2(request, func(id: String, _p: Dictionary):
+		var r := MetaOpsScript.claim_spontaneous_ad_bonus(id, _state)
+		if r.get("ok", false):
+			_advance_quest("q_watch_ads", 1)
+			r["data"]["shop"] = _state["shop"].duplicate(true)
+		return r
+	)
 
 
 func mutate_clan(request: Dictionary) -> Dictionary:

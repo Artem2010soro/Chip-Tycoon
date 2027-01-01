@@ -94,7 +94,12 @@ func _render_offers() -> void:
 			"button_text": str(offer.get("price_label", "ПОЛУЧИТЬ")),
 			"state": UpgradeCard.ActionState.AVAILABLE if affordable else UpgradeCard.ActionState.UNAFFORDABLE,
 		})
-		card.action_pressed.connect(func(oid: String): GameState.purchase_shop_offer(oid))
+		card.action_pressed.connect(func(oid: String):
+			if oid == "ad_boost_x2":
+				RewardedAdsService.show_rewarded_ad(RewardedAdsService.Placement.PROFIT_BOOST_X2)
+			else:
+				GameState.purchase_shop_offer(oid)
+		)
 		_list_vbox.add_child(card)
 
 

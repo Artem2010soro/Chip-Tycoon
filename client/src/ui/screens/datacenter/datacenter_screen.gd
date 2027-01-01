@@ -5,6 +5,7 @@ var _gross_card: StatMiniCard
 var _elec_card: StatMiniCard
 var _net_card: StatMiniCard
 var _eco_badge: Label
+var _spontaneous_ad_btn: Button
 var _mnemonic: DatacenterMnemonicView
 var _alloc_card: DatacenterAllocationCard
 var _sub_tabs: SegmentedTabs
@@ -24,6 +25,8 @@ func _ready() -> void:
 	EventBus.economy_updated.connect(func(_e: Dictionary): _refresh_top_and_cooldown())
 	EventBus.currencies_updated.connect(func(_c: Dictionary): _rebuild_bottom_cards())
 	EventBus.chip_designer_updated.connect(func(_cd: Dictionary, _inv: Array): _rebuild_bottom_cards())
+	EventBus.shop_updated.connect(func(_sh: Dictionary): _mnemonic.queue_redraw())
+	EventBus.spontaneous_bonus_changed.connect(func(_r: bool): _refresh_spontaneous_beacon())
 	_refresh_all()
 
 
@@ -56,6 +59,17 @@ func _build_ui() -> void:
 	_eco_badge.add_theme_font_override("font", FontRegistry.get_bold())
 	_eco_badge.add_theme_font_size_override("font_size", 18)
 	head_row.add_child(_eco_badge)
+
+	_spontaneous_ad_btn = Button.new()
+	_spontaneous_ad_btn.custom_minimum_size = Vector2(280, 48)
+	_spontaneous_ad_btn.add_theme_font_override("font", FontRegistry.get_bold())
+	_spontaneous_ad_btn.add_theme_font_size_override("font_size", 17)
+	ThemeApplier.apply_button_styles(_spontaneous_ad_btn, UiPalette.ACCENT_EMERALD_BRIGHT, UiPalette.ACCENT_EMERALD, UiPalette.TEXT_ON_EMERALD, 22, 2, 14, 6)
+	_spontaneous_ad_btn.pressed.connect(func():
+		RewardedAdsService.show_rewarded_ad(RewardedAdsService.Placement.DC_SPONTANEOUS_BONUS)
+		_refresh_spontaneous_beacon()
+	)
+	head_row.add_child(_spontaneous_ad_btn)
 
 	var stats_row := HBoxContainer.new()
 	stats_row.add_theme_constant_override("separation", 12)
@@ -128,6 +142,17 @@ func _refresh_top_and_cooldown() -> void:
 	_mnemonic.set_telemetry(GameState.datacenter, eco)
 	_alloc_card.refresh_cooldown(int(GameState.datacenter.get("allocation_cooldown_until_utc", 0)))
 	_sub_tabs.set_tab_dot("inventory", "cyan" if not GameState.chip_inventory.is_empty() else "")
+	_refresh_spontaneous_beacon()
+
+
+func _refresh_spontaneous_beacon() -> void:
+	if _spontaneous_ad_btn == null:
+		return
+	var is_ready := RewardedAdsService.spontaneous_bonus_ready
+	_spontaneous_ad_btn.visible = is_ready
+	if is_ready:
+		var bonus_est := maxf(15000000.0, float(GameState.economy.get("gross_income_per_min", 50000000.0))) * 3.0
+		_spontaneous_ad_btn.text = "🎁 ▶ БОНУС +%s" % NumberFormatter.format_money(bonus_est)
 
 
 func _rebuild_bottom_cards() -> void:

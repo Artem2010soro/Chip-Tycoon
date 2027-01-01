@@ -145,6 +145,14 @@ func mutate_clan(action: String, extra: Dictionary = {}) -> Dictionary:
 	return _consume(BackendGateway.mutate_clan(action, extra))
 
 
+func buy_pvp_exploit(exploit_id: String) -> Dictionary:
+	return _consume(BackendGateway.buy_pvp_exploit(exploit_id))
+
+
+func claim_spontaneous_ad_bonus() -> Dictionary:
+	return _consume(BackendGateway.claim_spontaneous_ad_bonus())
+
+
 func _consume(resp: Dictionary) -> Dictionary:
 	if resp.get("ok", false):
 		_apply_state_patch(resp.get("data", {}))

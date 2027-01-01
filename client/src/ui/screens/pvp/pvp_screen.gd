@@ -117,10 +117,22 @@ func _build_ui() -> void:
 	reroll_ad_btn.add_theme_font_size_override("font_size", 20)
 	ThemeApplier.apply_button_styles(reroll_ad_btn, UiPalette.ACCENT_EMERALD_DIM, UiPalette.ACCENT_EMERALD, UiPalette.ACCENT_EMERALD, 16, 2)
 	reroll_ad_btn.pressed.connect(func():
-		AudioHaptics.tap_feedback()
-		GameState.reroll_pvp_targets("rewarded_ad")
+		RewardedAdsService.show_rewarded_ad(RewardedAdsService.Placement.PVP_FREE_REROLL)
 	)
 	reroll_row.add_child(reroll_ad_btn)
+
+	var buy_exp_btn := Button.new()
+	buy_exp_btn.text = "+2 ЭКСПЛОЙТА ($120M)"
+	buy_exp_btn.custom_minimum_size = Vector2(250, 70)
+	buy_exp_btn.add_theme_font_override("font", FontRegistry.get_bold())
+	buy_exp_btn.add_theme_font_size_override("font_size", 19)
+	ThemeApplier.apply_button_styles(buy_exp_btn, UiPalette.ACCENT_PURPLE_DIM, UiPalette.ACCENT_PURPLE_LIGHT, UiPalette.ACCENT_PURPLE_LIGHT, 16, 2)
+	buy_exp_btn.pressed.connect(func():
+		AudioHaptics.tap_feedback()
+		var target_exp := _selected_exploit_id if _selected_exploit_id != "none" else "exp_packet_flood"
+		GameState.buy_pvp_exploit(target_exp)
+	)
+	reroll_row.add_child(buy_exp_btn)
 
 	# 6. Вкладка журнала защит своего дата-центра
 	_defense_vbox = VBoxContainer.new()
@@ -143,7 +155,8 @@ func _refresh_all(from_mutation: bool) -> void:
 	_elo_card.set_stat("РЕЙТИНГ ВЗЛОМА", "%d ELO" % int(p.get("hack_rating", 1484)), UiPalette.ACCENT_RED)
 	_pwr_card.set_stat("АТАКУЮЩАЯ МОЩЬ", NumberFormatter.format_compact(float(p.get("attack_power", 14200.0))), UiPalette.ACCENT_AMBER)
 
-	var av: Dictionary = p.get("attacker_vectors", {})
+	var base_av: Dictionary = p.get("attacker_vectors", {})
+	var av := PvpCalculator.apply_exploit(base_av, _selected_exploit_id)
 	_vec_comp_card.set_stat("⚔ ВЫЧИСЛЕНИЯ", NumberFormatter.format_compact(float(av.get("compute", 0.0))), UiPalette.ACCENT_EMERALD)
 	_vec_net_card.set_stat("🌐 СЕТЬ", NumberFormatter.format_compact(float(av.get("network", 0.0))), UiPalette.ACCENT_CYAN)
 	_vec_def_card.set_stat("🛡 ЗАЩИТА/ОХЛ.", NumberFormatter.format_compact(float(av.get("defense", 0.0))), UiPalette.ACCENT_PURPLE_LIGHT)
@@ -158,6 +171,14 @@ func _refresh_all(from_mutation: bool) -> void:
 	_rebuild_exploits(p.get("exploits", []))
 	_rebuild_targets(p.get("targets", []))
 	_rebuild_defense_log(p.get("defense_log", []))
+
+
+func _refresh_exploit_preview(exploits: Array) -> void:
+	var av := PvpCalculator.apply_exploit(GameState.pvp.get("attacker_vectors", {}), _selected_exploit_id)
+	_vec_comp_card.set_stat("⚔ ВЫЧИСЛЕНИЯ", NumberFormatter.format_compact(float(av.get("compute", 0.0))), UiPalette.ACCENT_EMERALD)
+	_vec_net_card.set_stat("🌐 СЕТЬ", NumberFormatter.format_compact(float(av.get("network", 0.0))), UiPalette.ACCENT_CYAN)
+	_vec_def_card.set_stat("🛡 ЗАЩИТА/ОХЛ.", NumberFormatter.format_compact(float(av.get("defense", 0.0))), UiPalette.ACCENT_PURPLE_LIGHT)
+	_rebuild_exploits(exploits)
 
 
 func _rebuild_exploits(exploits: Array) -> void:
@@ -181,7 +202,7 @@ func _rebuild_exploits(exploits: Array) -> void:
 		btn.pressed.connect(func():
 			AudioHaptics.tap_feedback()
 			_selected_exploit_id = eid
-			_rebuild_exploits(exploits)
+			_refresh_exploit_preview(exploits)
 		)
 		_exploit_row.add_child(btn)
 

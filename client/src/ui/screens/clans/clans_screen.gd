@@ -48,6 +48,7 @@ func _build_ui() -> void:
 	_no_clan_view = ClanNoClanView.new()
 	_no_clan_view.join_requested.connect(func(cid: String): GameState.mutate_clan("join", {"clan_id": cid}))
 	_no_clan_view.create_requested.connect(func(tag: String, cname: String): GameState.mutate_clan("create", {"clan_tag": tag, "clan_name": cname}))
+	_no_clan_view.claim_chest_requested.connect(func(): GameState.mutate_clan("claim_chest"))
 	root.add_child(_no_clan_view)
 
 	_in_clan_box = VBoxContainer.new()
@@ -127,9 +128,10 @@ func _refresh_all() -> void:
 	if c.is_empty():
 		return
 	var in_clan := bool(c.get("in_clan", true))
+	var chest_eval := ClanCalculator.evaluate_weekly_chest_claim(c)
 	_no_clan_view.visible = not in_clan
 	_in_clan_box.visible = in_clan
-	_no_clan_view.set_recommendations(c.get("recommended", []))
+	_no_clan_view.set_recommendations(c.get("recommended", []), bool(chest_eval.get("ok", false)))
 	if not in_clan:
 		return
 
@@ -179,20 +181,40 @@ func _build_clan_dc_tab(c: Dictionary) -> void:
 	)
 	_content_vbox.add_child(sync_btn)
 
+	var can_manage := ClanCalculator.can_manage_clan(str(c.get("player_role", "member")))
 	for chip in c.get("pool_chips", []):
+		var owner := str(chip.get("owner_nickname", ""))
+		var mounted := bool(chip.get("mounted_in_clan_dc", true))
 		var p := TechPanel.new(
 			TechPanel.Tier.CARD,
-			"[%s] %s  ·  ИНЖЕНЕР: %s" % [str(chip.get("chip_class", "CPU")), str(chip.get("model_name", "")), str(chip.get("owner_nickname", ""))],
-			"В СТОЙКЕ КЛАНА" if bool(chip.get("mounted_in_clan_dc", true)) else "РЕЗЕРВ ПУЛА",
-			UiPalette.BORDER_STANDARD,
+			"[%s] %s  ·  ИНЖЕНЕР: %s" % [str(chip.get("chip_class", "CPU")), str(chip.get("model_name", "")), owner],
+			"В СТОЙКЕ КЛАНА" if mounted else "РЕЗЕРВ ПУЛА",
+			UiPalette.ACCENT_EMERALD if mounted else UiPalette.BORDER_STANDARD,
 			20,
 			14
 		)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		p.body_vbox.add_child(row)
+
 		var sc := Label.new()
-		sc.text = "ВКЛАД ВЫЧИСЛИТЕЛЬНОЙ МОЩИ: +%s (бесплатная авто-копия)" % NumberFormatter.format_compact(float(chip.get("compute_score", 0.0)))
+		sc.text = "ВКЛАД МОЩИ: +%s (авто-копия)" % NumberFormatter.format_compact(float(chip.get("compute_score", 0.0)))
+		sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sc.add_theme_font_size_override("font_size", 19)
 		sc.add_theme_color_override("font_color", UiPalette.ACCENT_CYAN)
-		p.body_vbox.add_child(sc)
+		row.add_child(sc)
+
+		if can_manage:
+			var m_btn := Button.new()
+			m_btn.text = "СНЯТЬ В РЕЗЕРВ" if mounted else "В СТОЙКУ КЛАНА"
+			m_btn.custom_minimum_size = Vector2(210, 50)
+			m_btn.add_theme_font_size_override("font_size", 18)
+			ThemeApplier.apply_button_styles(m_btn, UiPalette.SURFACE_CARD_ALT, UiPalette.BORDER_HOVER, UiPalette.TEXT_PRIMARY, 12, 2)
+			m_btn.pressed.connect(func():
+				AudioHaptics.tap_feedback()
+				GameState.mutate_clan("toggle_mount", {"owner_nickname": owner})
+			)
+			row.add_child(m_btn)
 		_content_vbox.add_child(p)
 
 
@@ -234,10 +256,40 @@ func _build_roster_tab(c: Dictionary) -> void:
 				GameState.mutate_clan("share", {"member_player_id": pid, "delta_pct": d_val})
 			)
 			row.add_child(b)
+		if str(c.get("player_role", "")) == "leader" and str(m.get("role", "")) != "leader":
+			var r_btn := Button.new()
+			r_btn.text = "СНЯТЬ ЗАМА" if str(m.get("role", "")) == "coleader" else "ДАТЬ ЗАМА"
+			r_btn.custom_minimum_size = Vector2(160, 52)
+			r_btn.add_theme_font_size_override("font_size", 18)
+			ThemeApplier.apply_button_styles(r_btn, UiPalette.ACCENT_PURPLE_DIM, UiPalette.ACCENT_PURPLE_LIGHT, UiPalette.ACCENT_PURPLE_LIGHT, 12, 2)
+			r_btn.pressed.connect(func():
+				AudioHaptics.tap_feedback()
+				GameState.mutate_clan("toggle_role", {"member_player_id": pid})
+			)
+			row.add_child(r_btn)
 		_content_vbox.add_child(card)
 
 
 func _build_war_tab(c: Dictionary) -> void:
+	var chest_eval := ClanCalculator.evaluate_weekly_chest_claim(c)
+	var chest_btn := Button.new()
+	chest_btn.custom_minimum_size = Vector2(0, 72)
+	chest_btn.add_theme_font_override("font", FontRegistry.get_bold())
+	chest_btn.add_theme_font_size_override("font_size", 20)
+	if bool(chest_eval.get("ok", false)):
+		var rew: Dictionary = chest_eval["reward"]
+		chest_btn.text = "🎁 ЗАБРАТЬ %s (+%d 💎 · +%d Ⓟ)" % [str(rew["title"]), int(rew["crystals"]), int(rew["tech_points"])]
+		ThemeApplier.apply_button_styles(chest_btn, UiPalette.ACCENT_AMBER, UiPalette.ACCENT_AMBER_CORE, UiPalette.TEXT_ON_EMERALD, 16, 2)
+		chest_btn.pressed.connect(func():
+			AudioHaptics.tap_feedback()
+			GameState.mutate_clan("claim_chest")
+		)
+	else:
+		chest_btn.text = str(chest_eval.get("message", "Сундук недели уже получен"))
+		chest_btn.disabled = true
+		ThemeApplier.apply_button_styles(chest_btn, UiPalette.SURFACE_DISABLED, UiPalette.BORDER_SUBTLE, UiPalette.TEXT_MUTED, 16, 2)
+	_content_vbox.add_child(chest_btn)
+
 	for st in c.get("war_standings", []):
 		var rnk := int(st.get("rank", 1))
 		var mine := bool(st.get("is_player_clan", false))

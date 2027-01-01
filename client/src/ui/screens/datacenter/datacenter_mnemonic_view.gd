@@ -166,12 +166,14 @@ func _draw_center_racks(area: Rect2, font_b: Font, font_r: Font) -> void:
 			var py := lerpf(rack_top, bus_y, fmod(_phase * 1.1 + float(i) * 0.25, 1.0))
 			draw_circle(Vector2(mid_x, py), 4.5, UiPalette.ACCENT_EMERALD)
 
-		var border_col := UiPalette.BORDER_STANDARD
+		var cryo_skin := str(GameState.shop.get("equipped_rack_skin", "skin_rack_default")) == "skin_rack_cryo"
+		var border_col := UiPalette.ACCENT_CRYSTAL if (cryo_skin and unlocked) else UiPalette.BORDER_STANDARD
 		if r_id == selected_rack_id:
 			border_col = UiPalette.ACCENT_CYAN
-		elif unlocked:
+		elif unlocked and not cryo_skin:
 			border_col = UiPalette.BORDER_HOVER
-		draw_style_box(ThemeApplier.make_panel(UiPalette.SURFACE_CARD_ALT if unlocked else UiPalette.SURFACE_SLOT, border_col, 18, 2, 8, 8), r_rect)
+		var rack_bg := UiPalette.ACCENT_CRYSTAL_DIM if (cryo_skin and unlocked) else (UiPalette.SURFACE_CARD_ALT if unlocked else UiPalette.SURFACE_SLOT)
+		draw_style_box(ThemeApplier.make_panel(rack_bg, border_col, 18, 2, 8, 8), r_rect)
 
 		var slots: Array = rack.get("slots", [])
 		var slot_gap := 8.0
