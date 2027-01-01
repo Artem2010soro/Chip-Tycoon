@@ -8,6 +8,13 @@ var currencies: Dictionary = {}
 var economy: Dictionary = {}
 var settings: Dictionary = {}
 var shop: Dictionary = {}
+var datacenter: Dictionary = {}
+var chip_designer: Dictionary = {}
+var chip_inventory: Array = []
+var laboratory: Dictionary = {}
+var market: Dictionary = {}
+var pvp: Dictionary = {}
+var clan: Dictionary = {}
 var notifications: Dictionary = {}
 var active_tab: int = EventBus.TabId.DATACENTER
 
@@ -82,7 +89,58 @@ func equip_cosmetic(cosmetic_id: String) -> Dictionary:
 
 
 func claim_daily_quest(quest_id: String) -> Dictionary:
-	var resp := BackendGateway.claim_daily_quest(quest_id)
+	return _consume(BackendGateway.claim_daily_quest(quest_id))
+
+
+func update_dc_allocation(farm_pct: int, firewall_pct: int, attack_pct: int) -> Dictionary:
+	return _consume(BackendGateway.update_dc_allocation(farm_pct, firewall_pct, attack_pct))
+
+
+func upgrade_dc_infra(upgrade_id: String) -> Dictionary:
+	return _consume(BackendGateway.upgrade_dc_infra(upgrade_id))
+
+
+func mount_dc_chip(chip_id: String, rack_id: String = "", slot_index: int = -1) -> Dictionary:
+	return _consume(BackendGateway.mount_dc_chip(chip_id, rack_id, slot_index))
+
+
+func fabricate_chip(blueprint: Dictionary, target: String) -> Dictionary:
+	return _consume(BackendGateway.fabricate_chip(blueprint, target))
+
+
+func start_lab_research(tech_id: String) -> Dictionary:
+	return _consume(BackendGateway.start_lab_research(tech_id))
+
+
+func speedup_lab_research(slot_index: int, mode: String) -> Dictionary:
+	return _consume(BackendGateway.speedup_lab_research(slot_index, mode))
+
+
+func unlock_lab_slot(slot_index: int) -> Dictionary:
+	return _consume(BackendGateway.unlock_lab_slot(slot_index))
+
+
+func list_market_chip(slot_index: int, chip_id: String) -> Dictionary:
+	return _consume(BackendGateway.list_market_chip(slot_index, chip_id))
+
+
+func unlist_market_slot(slot_index: int) -> Dictionary:
+	return _consume(BackendGateway.unlist_market_slot(slot_index))
+
+
+func reroll_pvp_targets(mode: String) -> Dictionary:
+	return _consume(BackendGateway.reroll_pvp_targets(mode))
+
+
+func execute_pvp_hack(target_id: String, exploit_id: String) -> Dictionary:
+	return _consume(BackendGateway.execute_pvp_hack(target_id, exploit_id))
+
+
+func mutate_clan(action: String, extra: Dictionary = {}) -> Dictionary:
+	return _consume(BackendGateway.mutate_clan(action, extra))
+
+
+func _consume(resp: Dictionary) -> Dictionary:
 	if resp.get("ok", false):
 		_apply_state_patch(resp.get("data", {}))
 	return resp
@@ -112,6 +170,27 @@ func _apply_state_patch(data: Dictionary) -> void:
 	if data.has("shop"):
 		shop = data["shop"]
 		EventBus.shop_updated.emit(shop)
+	if data.has("datacenter"):
+		datacenter = data["datacenter"]
+		EventBus.datacenter_updated.emit(datacenter)
+	if data.has("chip_inventory"):
+		chip_inventory = data["chip_inventory"]
+	if data.has("chip_designer"):
+		chip_designer = data["chip_designer"]
+	if data.has("chip_designer") or data.has("chip_inventory"):
+		EventBus.chip_designer_updated.emit(chip_designer, chip_inventory)
+	if data.has("laboratory"):
+		laboratory = data["laboratory"]
+		EventBus.laboratory_updated.emit(laboratory)
+	if data.has("market"):
+		market = data["market"]
+		EventBus.market_updated.emit(market)
+	if data.has("pvp"):
+		pvp = data["pvp"]
+		EventBus.pvp_updated.emit(pvp)
+	if data.has("clan"):
+		clan = data["clan"]
+		EventBus.clan_updated.emit(clan)
 	if data.has("notifications"):
 		notifications = data["notifications"]
 

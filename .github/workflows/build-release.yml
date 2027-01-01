@@ -135,6 +135,7 @@ jobs:
           godot --headless --path client res://src/tests/stage0_smoke_test.tscn
           godot --headless --path client res://src/tests/stage1_smoke_test.tscn
           godot --headless --path client res://src/tests/stage1_updater_smoke_test.tscn
+          godot --headless --path client res://src/tests/stage2_smoke_test.tscn
 
       - name: Stamp Version, Export Signed APK & Generate update-manifest.json
         id: export-apk

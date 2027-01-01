@@ -67,6 +67,76 @@ func claim_daily_quest(quest_id: String) -> Dictionary:
 	return _finish(_adapter.claim_daily_quest(ApiEnvelopeScript.make_request({"quest_id": quest_id})))
 
 
+func update_dc_allocation(farm_pct: int, firewall_pct: int, attack_pct: int) -> Dictionary:
+	return _finish(_adapter.update_dc_allocation(ApiEnvelopeScript.make_request({
+		"farm_pct": farm_pct,
+		"firewall_pct": firewall_pct,
+		"attack_pct": attack_pct,
+	})))
+
+
+func upgrade_dc_infra(upgrade_id: String) -> Dictionary:
+	return _finish(_adapter.upgrade_dc_infra(ApiEnvelopeScript.make_request({"upgrade_id": upgrade_id})))
+
+
+func mount_dc_chip(chip_id: String, rack_id: String = "", slot_index: int = -1) -> Dictionary:
+	return _finish(_adapter.mount_dc_chip(ApiEnvelopeScript.make_request({
+		"chip_id": chip_id,
+		"rack_id": rack_id,
+		"slot_index": slot_index,
+	})))
+
+
+func fabricate_chip(blueprint: Dictionary, target: String) -> Dictionary:
+	return _finish(_adapter.fabricate_chip(ApiEnvelopeScript.make_request({
+		"blueprint": blueprint,
+		"target": target,
+	})))
+
+
+func start_lab_research(tech_id: String) -> Dictionary:
+	return _finish(_adapter.start_lab_research(ApiEnvelopeScript.make_request({"tech_id": tech_id})))
+
+
+func speedup_lab_research(slot_index: int, mode: String) -> Dictionary:
+	return _finish(_adapter.speedup_lab_research(ApiEnvelopeScript.make_request({
+		"slot_index": slot_index,
+		"mode": mode,
+	})))
+
+
+func unlock_lab_slot(slot_index: int) -> Dictionary:
+	return _finish(_adapter.unlock_lab_slot(ApiEnvelopeScript.make_request({"slot_index": slot_index})))
+
+
+func list_market_chip(slot_index: int, chip_id: String) -> Dictionary:
+	return _finish(_adapter.list_market_chip(ApiEnvelopeScript.make_request({
+		"slot_index": slot_index,
+		"chip_id": chip_id,
+	})))
+
+
+func unlist_market_slot(slot_index: int) -> Dictionary:
+	return _finish(_adapter.unlist_market_slot(ApiEnvelopeScript.make_request({"slot_index": slot_index})))
+
+
+func reroll_pvp_targets(mode: String) -> Dictionary:
+	return _finish(_adapter.reroll_pvp_targets(ApiEnvelopeScript.make_request({"mode": mode})))
+
+
+func execute_pvp_hack(target_id: String, exploit_id: String) -> Dictionary:
+	return _finish(_adapter.execute_pvp_hack(ApiEnvelopeScript.make_request({
+		"target_id": target_id,
+		"exploit_id": exploit_id,
+	})))
+
+
+func mutate_clan(action: String, extra: Dictionary = {}) -> Dictionary:
+	var payload := extra.duplicate(true)
+	payload["action"] = action
+	return _finish(_adapter.mutate_clan(ApiEnvelopeScript.make_request(payload)))
+
+
 func _finish(response: Dictionary) -> Dictionary:
 	if response.get("ok", false):
 		TimeService.sync_with_server_utc(int(response.get("server_utc", 0)))

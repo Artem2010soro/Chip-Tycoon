@@ -1,10 +1,12 @@
 class_name MockSeedData
 extends RefCounted
-## Начальные мок-данные профиля, магазина, скинов, заданий и генератор 4 таблиц лидеров (Этап 1).
+## Начальные мок-данные профиля, магазина, скинов, заданий и генератор 4 таблиц лидеров (Этапы 1–2).
+
+const MockStage2SeedScript = preload("res://src/network/mock_stage2_seed.gd")
 
 
 static func create_default_state(now_utc: int) -> Dictionary:
-	return {
+	var base := {
 		"profile": {
 			"player_id": "cxvErZf4qtQ33aAMbbjuVb6dcp8s",
 			"nickname": "Asortini",
@@ -203,6 +205,10 @@ static func create_default_state(now_utc: int) -> Dictionary:
 			"clans": "emerald",
 		},
 	}
+	var stage2 := MockStage2SeedScript.create_sections(now_utc)
+	for key in stage2.keys():
+		base[key] = stage2[key]
+	return base
 
 
 static func build_leaderboard(board_type: String, profile: Dictionary) -> Dictionary:

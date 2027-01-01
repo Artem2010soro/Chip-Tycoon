@@ -1,9 +1,26 @@
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import auth, leaderboards, profile, system
+from app.api.v1.endpoints import (
+    auth,
+    chips,
+    clans,
+    datacenter,
+    laboratory,
+    leaderboards,
+    market,
+    profile,
+    pvp,
+    system,
+)
 
 api_v1_router = APIRouter()
 api_v1_router.include_router(system.router)
 api_v1_router.include_router(auth.router)
 api_v1_router.include_router(profile.router)
 api_v1_router.include_router(leaderboards.router)
+api_v1_router.include_router(chips.router)
+api_v1_router.include_router(datacenter.router)
+api_v1_router.include_router(laboratory.router)
+api_v1_router.include_router(market.router)
+api_v1_router.include_router(pvp.router)
+api_v1_router.include_router(clans.router)

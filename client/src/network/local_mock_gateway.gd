@@ -4,6 +4,8 @@ extends "res://src/network/api_interface.gd"
 
 const ApiEnvelopeScript = preload("res://src/network/dto/api_envelope.gd")
 const MockSeedDataScript = preload("res://src/network/mock_seed_data.gd")
+const Stage2OpsScript = preload("res://src/network/local_mock_stage2_ops.gd")
+const MetaOpsScript = preload("res://src/network/local_mock_meta_ops.gd")
 const SAVE_PATH := "user://local_mock_state_v1.json"
 
 var _processed_requests: Dictionary = {}
@@ -43,6 +45,7 @@ func claim_idle_income(request: Dictionary) -> Dictionary:
 			"claimed_money": delta_money,
 			"currencies": _state["currencies"].duplicate(true),
 			"economy": _state["economy"].duplicate(true),
+			"laboratory": _state.get("laboratory", {}).duplicate(true),
 		}
 	)
 	_remember_request(req_id, resp)
@@ -221,6 +224,73 @@ func claim_daily_quest(request: Dictionary) -> Dictionary:
 	return ApiEnvelopeScript.make_error(req_id, "QUEST_NOT_FOUND", "Задание не найдено.")
 
 
+func update_dc_allocation(request: Dictionary) -> Dictionary:
+	return _exec_stage2(request, func(id: String, p: Dictionary): return Stage2OpsScript.update_dc_allocation(id, _state, p))
+
+
+func upgrade_dc_infra(request: Dictionary) -> Dictionary:
+	return _exec_stage2(request, func(id: String, p: Dictionary): return Stage2OpsScript.upgrade_dc_infra(id, _state, p))
+
+
+func mount_dc_chip(request: Dictionary) -> Dictionary:
+	return _exec_stage2(request, func(id: String, p: Dictionary): return Stage2OpsScript.mount_dc_chip(id, _state, p))
+
+
+func fabricate_chip(request: Dictionary) -> Dictionary:
+	return _exec_stage2(request, func(id: String, p: Dictionary):
+		var r := Stage2OpsScript.fabricate_chip(id, _state, p)
+		if r.get("ok", false):
+			_advance_quest("q_release_chips", 1)
+			r["data"]["shop"] = _state["shop"].duplicate(true)
+		return r
+	)
+
+
+func start_lab_research(request: Dictionary) -> Dictionary:
+	return _exec_stage2(request, func(id: String, p: Dictionary): return MetaOpsScript.start_lab_research(id, _state, p))
+
+
+func speedup_lab_research(request: Dictionary) -> Dictionary:
+	return _exec_stage2(request, func(id: String, p: Dictionary): return MetaOpsScript.speedup_lab_research(id, _state, p))
+
+
+func unlock_lab_slot(request: Dictionary) -> Dictionary:
+	return _exec_stage2(request, func(id: String, p: Dictionary): return MetaOpsScript.unlock_lab_slot(id, _state, p))
+
+
+func list_market_chip(request: Dictionary) -> Dictionary:
+	return _exec_stage2(request, func(id: String, p: Dictionary): return Stage2OpsScript.list_market_chip(id, _state, p))
+
+
+func unlist_market_slot(request: Dictionary) -> Dictionary:
+	return _exec_stage2(request, func(id: String, p: Dictionary): return Stage2OpsScript.unlist_market_slot(id, _state, p))
+
+
+func reroll_pvp_targets(request: Dictionary) -> Dictionary:
+	return _exec_stage2(request, func(id: String, p: Dictionary): return MetaOpsScript.reroll_pvp_targets(id, _state, p))
+
+
+func execute_pvp_hack(request: Dictionary) -> Dictionary:
+	return _exec_stage2(request, func(id: String, p: Dictionary): return MetaOpsScript.execute_pvp_hack(id, _state, p))
+
+
+func mutate_clan(request: Dictionary) -> Dictionary:
+	return _exec_stage2(request, func(id: String, p: Dictionary):
+		return MetaOpsScript.mutate_clan(id, _state, str(p.get("action", "")), p)
+	)
+
+
+func _exec_stage2(request: Dictionary, handler: Callable) -> Dictionary:
+	var req_id: String = request.get("request_id", ApiEnvelopeScript.generate_request_id())
+	if _processed_requests.has(req_id):
+		return _processed_requests[req_id]
+	var resp: Dictionary = handler.call(req_id, request.get("payload", {}))
+	if resp.get("ok", false):
+		_save_state()
+		_remember_request(req_id, resp)
+	return resp
+
+
 func _advance_quest(quest_id: String, delta: int) -> void:
 	for q in _state.get("shop", {}).get("daily_quests", []):
 		if str(q.get("id", "")) == quest_id and not bool(q.get("claimed", false)):
@@ -229,6 +299,10 @@ func _advance_quest(quest_id: String, delta: int) -> void:
 
 func _apply_lazy_income() -> float:
 	var now_utc := int(Time.get_unix_time_from_system())
+	for slot in _state.get("laboratory", {}).get("slots", []):
+		var active_id := str(slot.get("active_tech_id", ""))
+		if not active_id.is_empty() and int(slot.get("ends_utc", 0)) > 0 and now_utc >= int(slot.get("ends_utc", 0)):
+			MetaOpsScript.complete_lab_slot(_state, slot)
 	var economy: Dictionary = _state["economy"]
 	var last_claim := int(economy.get("last_claim_utc", now_utc))
 	var elapsed := clampi(now_utc - last_claim, 0, 86400)

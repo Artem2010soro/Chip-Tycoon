@@ -66,6 +66,54 @@ func claim_daily_quest(request: Dictionary) -> Dictionary:
 	return _stub_response(str(request.get("request_id", "")))
 
 
+func update_dc_allocation(request: Dictionary) -> Dictionary:
+	return _stub_response(str(request.get("request_id", "")))
+
+
+func upgrade_dc_infra(request: Dictionary) -> Dictionary:
+	return _stub_response(str(request.get("request_id", "")))
+
+
+func mount_dc_chip(request: Dictionary) -> Dictionary:
+	return _stub_response(str(request.get("request_id", "")))
+
+
+func fabricate_chip(request: Dictionary) -> Dictionary:
+	return _stub_response(str(request.get("request_id", "")))
+
+
+func start_lab_research(request: Dictionary) -> Dictionary:
+	return _stub_response(str(request.get("request_id", "")))
+
+
+func speedup_lab_research(request: Dictionary) -> Dictionary:
+	return _stub_response(str(request.get("request_id", "")))
+
+
+func unlock_lab_slot(request: Dictionary) -> Dictionary:
+	return _stub_response(str(request.get("request_id", "")))
+
+
+func list_market_chip(request: Dictionary) -> Dictionary:
+	return _stub_response(str(request.get("request_id", "")))
+
+
+func unlist_market_slot(request: Dictionary) -> Dictionary:
+	return _stub_response(str(request.get("request_id", "")))
+
+
+func reroll_pvp_targets(request: Dictionary) -> Dictionary:
+	return _stub_response(str(request.get("request_id", "")))
+
+
+func execute_pvp_hack(request: Dictionary) -> Dictionary:
+	return _stub_response(str(request.get("request_id", "")))
+
+
+func mutate_clan(request: Dictionary) -> Dictionary:
+	return _stub_response(str(request.get("request_id", "")))
+
+
 func _stub_response(req_id: String) -> Dictionary:
 	var id := req_id if not req_id.is_empty() else ApiEnvelopeScript.generate_request_id()
 	return ApiEnvelopeScript.make_error(

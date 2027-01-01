@@ -30,6 +30,7 @@ description: >-
 1. `client/project.godot` → `config/version="X.Y.Z"`
 2. `server-side/pyproject.toml` → `version = "X.Y.Z"` *(примечание: для предрелизов SemVer вида `0.1.0-dev.1` / `0.1.0-rc.1` в `pyproject.toml` используй эквивалентную форму PEP 440 `0.1.0.dev1` / `0.1.0rc1`, чтобы `setuptools` не падал с `InvalidVersion` при сборке Docker)*
 3. `server-side/app/core/config.py` → `app_version: str = "X.Y.Z"`
+4. `client/export_presets.cfg` → `version/name="X.Y.Z"` (при этом сборка готового `.apk` и выгрузка `ChipTycoon-vX.Y.Z.apk` + `update-manifest.json` в **GitHub Releases** выполняются автоматически через `.github/workflows/build-release.yml`).
 
 На стадии начальной разработки (`0.y.z`, этапы `development_plan.md`):
 * Завершение крупного этапа разработки или изменение контракта API → `0.Y.0` (сброс `PATCH` в `0`).

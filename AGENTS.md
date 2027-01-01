@@ -8,8 +8,8 @@
 
 ## Текущая фаза и версия
 
-* **Версия:** `0.1.0-dev.3` (ветка `dev`, репо: https://github.com/Artem2010soro/Chip-Tycoon.git).
-* **Прогресс эпиков:** **Epic 0 ✅ Completed · Epic 1 ✅ Completed · Epic 2 📝 Planned · Epic 3 📝 Planned · Epic 4 📝 Planned · Epic 5 📝 Planned · Epic 6 📝 Planned** (аудит 2026-12-30).
+* **Версия:** `0.1.0-dev.4` (ветка `dev`, репо: https://github.com/Artem2010soro/Chip-Tycoon.git).
+* **Прогресс эпиков:** **Epic 0 ✅ Completed · Epic 1 ✅ Completed · Epic 2 ✅ Completed · Epic 3 📝 Planned · Epic 4 📝 Planned · Epic 5 📝 Planned · Epic 6 📝 Planned** (аудит 2027-01-01).
 * Не закрывать User Stories по факту создания файла без **runtime wire-up**. Стек не менять без явного запроса.
 
 ## Стек (Lock)
@@ -19,7 +19,7 @@
 
 Детали и отклонённые альтернативы: [docs/STACK.md](docs/STACK.md).
 
-## Нерушимые правила (13 инвариантов)
+## Нерушимые правила (14 инвариантов)
 
 1. **UI-First + Dual-Mode Gateway:** Клиентский UI (`client/src/ui/`) **никогда** не мутирует балансы, таймеры и состояние в `GameState` напрямую — все операции идут через `BackendGateway` (`LocalMockGateway` → `HttpApiGateway`) с идентичным JSON-конвертом (`ApiEnvelope` ↔ `app/schemas/common.py`).
 2. **Жёсткий лимит размера файлов (`≤ 400 строк`):** Каждый `.gd` и `.py` файл обязан быть **не длиннее 400 строк** (см. [docs/CODE_STYLE.md](docs/CODE_STYLE.md)). При риске превышения — немедленная декомпозиция на компоненты/модули до наращивания логики.
@@ -36,6 +36,7 @@
 11. **Не коммитить и не пушить** в Git без явной команды пользователя.
 12. **Не менять стек и языки** (например, не тащить C#, TypeScript-бэкенд, WebSockets вместо REST+Gzip, SQLite вместо PostgreSQL) без прямого запроса пользователя.
 13. **Гигиена секретов:** Никогда не печатать пароли, ключи API и содержимое `.env` / `export_credentials.cfg` в чат или логи.
+14. **Сборка в GitHub Actions и релиз APK:** При выпуске версий и релизов сборка проекта обязательно выполняется в **GitHub Actions** (`.github/workflows/build-release.yml` с прогоном всех headless smoke-тестов), а готовый подписанный `.apk` и `update-manifest.json` автоматически загружаются в **GitHub Releases** (+ указатель `channel-dev` / `channel-stable` для внутриигрового `UpdateService`); бинарные `.apk` никогда не коммитятся в Git (`.agents/rules/github-actions-apk-release.md`).
 
 ## Куда класть работу
 
@@ -52,7 +53,7 @@
 
 ## Подключенные правила и скиллы (`.agents/`)
 
-* **Правила (`.agents/rules/`):** `autodocs.md`, `story-completion.md`, `stack-lock.md`, `code-standards.md` (+ глобальное `semver-versioning.md`).
+* **Правила (`.agents/rules/`):** `autodocs.md`, `story-completion.md`, `stack-lock.md`, `code-standards.md`, `github-actions-apk-release.md` (+ глобальное `semver-versioning.md`).
 * **Скиллы (`.agents/skills/`):** `changelog`, `conventional-commits`, `docs-decisions`, `db-migrations`, `client-perf-audit`, `server-ops`, `net-security-ops`, `thermo-nuclear-review`, `thermo-nuclear-code-quality-review`, `thermos`. Подробности автоподхвата: [docs/SKILLS.md](docs/SKILLS.md).
 
 ## Карта документации
