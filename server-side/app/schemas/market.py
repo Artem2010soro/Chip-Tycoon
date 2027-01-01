@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.chip import ChipClass
@@ -11,7 +13,7 @@ class GlobalMarketTrendDTO(BaseModel):
     title: str
     focus_label: str
     bonus_pct: int = Field(..., ge=0, le=200)
-    target_class: ChipClass | None = None
+    target_class: ChipClass | Literal[""] = ""
     rotates_at_utc: int
 
 
@@ -21,8 +23,8 @@ class MarketSlotDTO(BaseModel):
     slot_index: int = Field(..., ge=1, le=10)
     unlocked: bool = True
     required_tech_label: str = ""
-    chip_id: str | None = None
-    chip_class: ChipClass | None = None
+    chip_id: str = ""
+    chip_class: ChipClass | Literal[""] = ""
     model_name: str = ""
     compute_score: float = Field(default=0.0, ge=0.0)
     power_watts: float = Field(default=0.0, ge=0.0)
@@ -70,3 +72,5 @@ class MarketMutationResponse(BaseModel):
 
     market: MarketStateDTO
     currencies: CurrencyBalances
+    chip_inventory: list[dict[str, object]] | None = None
+    economy: dict[str, object] | None = None

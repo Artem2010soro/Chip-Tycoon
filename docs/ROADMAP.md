@@ -8,7 +8,7 @@
 > 💡 **Общее пояснение:**  
 > Разработка идёт по стратегии **UI-First + серверные контракты с первого дня**. Сначала мы собираем дизайн-систему, сервисные окна и визуально завершённые экраны всех 6 разделов на локальном мок-шлюзе (`LocalMockGateway`), параллельно фиксируя идентичные Pydantic-схемы в `server-side/`. Затем подключаем инженерную математику чипов и ЦОД, мета-игру (PvP и кланы) и переводим клиент на боевой авторитарный сервер с PostgreSQL и Redis.
 
-### Срез прогресса (аудит кода 2027-01-01, `v0.1.0-dev.6`)
+### Срез прогресса (аудит кода 2027-01-01, `v0.1.0-dev.7`)
 
 | Эпик / Этап | Статус | Комментарий аудита |
 |---|---|---|
@@ -17,7 +17,7 @@
 | **Epic 2** Графический интерфейс всех 6 игровых разделов | ✅ Completed | Интерактивные экраны ЦОД (мнемосхема + баланс КД), Конструктора чипов (сетка + тепловизор), Лаборатории, Рынка (кривая 24ч), PvP и Кланов + полный пакет схем `schemas/*.py` и роутеров FastAPI + `stage2_smoke_test.tscn` |
 | **Epic 3** Core-механики и инженерная математика | ✅ Completed | `ChipCalculator`, `ThermalSolver` (100% паритет с `chip_validator.py`), `MarketCurve` 24ч, боттлнеки/троттлинг/банкротство ЦОД, `AfkIncomeModal` (`×2`) и `LabProgressionCalc` + `stage3_smoke_test.tscn` |
 | **Epic 4** Асинхронный PvP, Кланы, Задания и Rewarded Ads | ✅ Completed | `PvpCalculator` + `pvp_simulator.py` (3 вектора + эксплойты + ELO), `ClanCalculator` (пул Кланового ЦОД, роли, доли дохода $\le 100\%$, анти-абьюз сундуков Топ-3), `RewardedAdsService` (все 5 точек GDD) и визуализация скинов + `stage4_smoke_test.tscn` |
-| **Epic 5** Авторитарный сервер (`server-side`) и синхронизация | 📝 Planned | PostgreSQL (`JSONB`, `FOR UPDATE`), Alembic, Redis `Sorted Sets` и TTL-бои, все 8 сервисов, `HttpApiGateway` |
+| **Epic 5** Авторитарный сервер (`server-side`) и синхронизация | ✅ Completed | PostgreSQL 16 (`JSONB`, `FOR UPDATE`), Alembic `0001_initial_schema`, Redis `Sorted Sets` и `battle_id` TTL 15м, все 8 сервисов, `HttpApiGateway` + E2E `stage5_smoke_test.tscn` |
 | **Epic 6** Балансировка, полировка и релиз (`1.0.0`) | 📝 Planned | Кривая `CPU → GPU → TPU`, шейдер тепловизора, звук/вибро, мобильные SDK, CI-билды `.aab` и `.ipa` |
 
 Реестр User Stories и матрица трассируемости: [docs/stories/README.md](stories/README.md).
@@ -172,22 +172,22 @@
 ---
 
 ## Фаза 5 (Epic 5): Авторитарный сервер (`server-side`) и сетевая синхронизация
-*Приоритет: Высокий (P1)* — **📝 Planned**
+*Приоритет: Высокий (P1)* — **✅ Completed**
 
 ### Шаг 5.1: Схема PostgreSQL, миграции Alembic и ключи Redis (`US-501`)
-- [ ] **5.1.1.** Спроектировать модели SQLAlchemy 2.0 и миграции Alembic (профили, валюты, `JSONB`-чертежи чипов, стойки ЦОД, таймеры Лабы, кланы, транзакции).
-- [ ] **5.1.2.** Настроить адаптеры Redis (`idem:*`, `pvp:battle:*` с TTL 15 мин, корзины матчмейкинга, `Sorted Sets` для 4 лидербордов).
+- [x] **5.1.1.** Спроектировать модели SQLAlchemy 2.0 и миграции Alembic (профили, валюты, `JSONB`-чертежи чипов, стойки ЦОД, таймеры Лабы, кланы, транзакции).
+- [x] **5.1.2.** Настроить адаптеры Redis (`idem:*`, `pvp:battle:*` с TTL 15 мин, корзины матчмейкинга, `Sorted Sets` для 4 лидербордов).
 
 ### Шаг 5.2: Ядро безопасности, Auth и идемпотентность (`US-502`)
-- [ ] **5.2.1.** Гостевая авторизация + привязка Google Play Games / Apple Game Center (JWT).
-- [ ] **5.2.2.** Middleware дедупликации по `request_id` в Redis, Rate Limiting и транзакции балансов с `SELECT ... FOR UPDATE`.
+- [x] **5.2.1.** Гостевая авторизация + привязка Google Play Games / Apple Game Center (JWT).
+- [x] **5.2.2.** Middleware дедупликации по `request_id` в Redis, Rate Limiting и транзакции балансов с `SELECT ... FOR UPDATE`.
 
 ### Шаг 5.3: Реализация всех 8 серверных сервисов из `technical GDD.md` (`US-503`)
-- [ ] **5.3.1.** `Chip Validator`, `Laboratory & Research`, `Data Center & Lazy Idle Economy`, `Leaderboard Service`.
-- [ ] **5.3.2.** `PvP Hacking Service` (восстановление боя по `battle_id` при обрыве связи), `Clan & War Service` (+ еженедельный cron-воркер сундуков Топ-3), `Monetization & Anti-Fraud` (верификация чеков и S2S-коллбэков).
+- [x] **5.3.1.** `Chip Validator`, `Laboratory & Research`, `Data Center & Lazy Idle Economy`, `Leaderboard Service`.
+- [x] **5.3.2.** `PvP Hacking Service` (восстановление боя по `battle_id` при обрыве связи), `Clan & War Service` (+ еженедельный cron-воркер сундуков Топ-3), `Monetization & Anti-Fraud` (верификация чеков и S2S-коллбэков).
 
 ### Шаг 5.4: Переключение клиента на `HttpApiGateway` (`US-504`)
-- [ ] **5.4.1.** Полноценный `HttpApiGateway` (REST/JSON + Gzip, ретраи с сохранением `request_id`, индикатор сети) при сохранении локальной песочницы Конструктора чипов.
+- [x] **5.4.1.** Полноценный `HttpApiGateway` (REST/JSON + Gzip, ретраи с сохранением `request_id`, индикатор сети) при сохранении локальной песочницы Конструктора чипов.
 
 ---
 

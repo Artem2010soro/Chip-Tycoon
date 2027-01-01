@@ -176,19 +176,43 @@ func _connect_signals() -> void:
 	EventBus.economy_updated.connect(_on_economy_updated)
 	EventBus.power_saving_changed.connect(func(_enabled: bool): _on_economy_updated(GameState.economy))
 	EventBus.update_state_changed.connect(_on_update_state_changed)
+	EventBus.network_status_changed.connect(_on_network_status_changed)
 
 
 func _refresh_all() -> void:
 	_on_profile_updated(GameState.profile)
 	_on_currencies_updated(GameState.currencies)
 	_on_economy_updated(GameState.economy)
+	_on_network_status_changed("ONLINE" if BackendGateway.is_online_mode() else "MOCK", BackendGateway.network_status, BackendGateway.last_latency_ms)
 
 
 func _on_profile_updated(profile: Dictionary) -> void:
 	if profile.is_empty():
 		return
 	_power_label.text = NumberFormatter.format_compact(float(profile.get("datacenter_power", 0.0)))
-	_tech_node_label.text = str(profile.get("tech_node_label", "7NM"))
+	_refresh_tech_and_net_caption()
+
+
+func _on_network_status_changed(_mode_label: String, _status: String, _latency_ms: int) -> void:
+	_refresh_tech_and_net_caption()
+
+
+func _refresh_tech_and_net_caption() -> void:
+	var node_txt := str(GameState.profile.get("tech_node_label", "7NM"))
+	if not BackendGateway.is_online_mode():
+		_tech_node_label.text = "%s · MOCK" % node_txt
+		_tech_node_label.add_theme_color_override("font_color", UiPalette.TEXT_PRIMARY)
+		return
+	match BackendGateway.network_status:
+		"online":
+			_tech_node_label.text = "%s · ● %dмс" % [node_txt, BackendGateway.last_latency_ms]
+			_tech_node_label.add_theme_color_override("font_color", UiPalette.ACCENT_EMERALD)
+		"retrying", "connecting":
+			_tech_node_label.text = "%s · ⟳ СЕТЬ" % node_txt
+			_tech_node_label.add_theme_color_override("font_color", UiPalette.ACCENT_AMBER)
+		_:
+			_tech_node_label.text = "%s · ✕ ОФФЛАЙН" % node_txt
+			_tech_node_label.add_theme_color_override("font_color", UiPalette.ACCENT_RED)
 
 
 func _on_currencies_updated(currencies: Dictionary) -> void:

@@ -55,6 +55,12 @@ class ChipItemDTO(BaseModel):
     grid_size: int = Field(..., ge=4, le=10)
     cells: list[ChipCellDTO] = Field(default_factory=list)
     metrics: ChipValidatedMetricsDTO
+    compute_score: float = Field(default=0.0, ge=0.0)
+    memory_bw_gbps: float = Field(default=0.0, ge=0.0)
+    power_watts: float = Field(default=0.0, ge=0.0)
+    heat_output_watts: float = Field(default=0.0, ge=0.0)
+    tdp_limit_watts: float = Field(default=95.0, gt=0.0)
+    local_throttling_pct: float = Field(default=0.0, ge=0.0, le=95.0)
     created_utc: int
 
 
@@ -86,3 +92,10 @@ class FabricateChipResponse(BaseModel):
     target: ChipReleaseTarget
     fabrication_cost: float = Field(..., ge=0.0)
     currencies: CurrencyBalances
+    chip_inventory: list[dict[str, object]] | None = None
+    chip_designer: dict[str, object] | None = None
+    market: dict[str, object] | None = None
+    profile: dict[str, object] | None = None
+    economy: dict[str, object] | None = None
+    clan: dict[str, object] | None = None
+    shop: dict[str, object] | None = None

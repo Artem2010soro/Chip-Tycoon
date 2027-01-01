@@ -29,8 +29,8 @@ class RackSlotDTO(BaseModel):
 
     slot_index: int = Field(..., ge=0, le=15)
     unlocked: bool = True
-    chip_id: str | None = None
-    chip_class: ChipClass | None = None
+    chip_id: str = ""
+    chip_class: ChipClass | Literal[""] = ""
     model_name: str = ""
     compute_score: float = Field(default=0.0, ge=0.0)
     power_watts: float = Field(default=0.0, ge=0.0)
@@ -67,6 +67,7 @@ class DatacenterStateDTO(BaseModel):
     electricity_cost_per_min: float = Field(..., ge=0.0)
     net_income_per_min: float = Field(..., ge=0.0)
     power_saving_active: bool = False
+    cpu_control_ghz: float = Field(default=3.07, ge=0.0)
     cpu_control_Ghz: float = Field(default=3.07, ge=0.0)
     memory_bw_gbps: float = Field(default=325.0, ge=0.0)
     cpu_bottleneck_pct: float = Field(default=0.0, ge=0.0, le=95.0)
@@ -104,8 +105,8 @@ class UpgradeInfraRequest(BaseActionRequest):
 class MountChipPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    rack_id: str = Field(..., min_length=2, max_length=32)
-    slot_index: int = Field(..., ge=0, le=15)
+    rack_id: str = Field(default="", max_length=32)
+    slot_index: int = Field(default=-1, ge=-1, le=15)
     chip_id: str = Field(..., min_length=2, max_length=64)
 
 
@@ -120,3 +121,7 @@ class DatacenterMutationResponse(BaseModel):
 
     datacenter: DatacenterStateDTO
     currencies: CurrencyBalances
+    economy: dict[str, object] | None = None
+    chip_inventory: list[dict[str, object]] | None = None
+    profile: dict[str, object] | None = None
+    pvp: dict[str, object] | None = None

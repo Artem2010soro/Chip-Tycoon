@@ -85,6 +85,7 @@ class ExecuteHackPayload(BaseModel):
 
     target_id: str = Field(..., min_length=2, max_length=64)
     exploit_id: str = Field(default="none", max_length=64)
+    battle_id: str | None = Field(default=None, max_length=64)
 
 
 class ExecuteHackRequest(BaseActionRequest):
@@ -93,8 +94,21 @@ class ExecuteHackRequest(BaseActionRequest):
     payload: ExecuteHackPayload
 
 
+class BuyExploitPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    exploit_id: str = Field(..., min_length=2, max_length=64)
+
+
+class BuyExploitRequest(BaseActionRequest):
+    payload: BuyExploitPayload
+
+
 class PvpMutationResponse(BaseModel):
     """Ответ проведения взлома или реролла целей."""
 
     pvp: PvpStateDTO
     currencies: CurrencyBalances
+    clan: dict[str, object] | None = None
+    profile: dict[str, object] | None = None
+    shop: dict[str, object] | None = None

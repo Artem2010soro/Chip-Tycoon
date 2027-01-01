@@ -1,6 +1,6 @@
 extends Node
 ## Единая точка обращения клиента к серверной логике (Autoload: BackendGateway).
-## UI никогда не мутирует балансы напрямую — только через методы BackendGateway.
+## UI никогда не мутирует балансы напрямую — только через методы BackendGateway (Dual-Mode: LocalMock / HttpFastApi).
 
 const ApiEnvelopeScript = preload("res://src/network/dto/api_envelope.gd")
 const LocalMockGatewayScript = preload("res://src/network/local_mock_gateway.gd")
@@ -13,22 +13,67 @@ enum Mode {
 }
 
 var current_mode: Mode = Mode.LOCAL_MOCK
+var endpoint_url: String = "http://127.0.0.1:8000/api/v1"
+var network_status: String = "mock"
+var last_latency_ms: int = 0
 var _adapter: RefCounted
 
 
 func _ready() -> void:
 	FontRegistryScript.apply_to_project_theme()
-	use_local_mock()
+	var env_url := OS.get_environment("CHIP_TYCOON_API_URL").strip_edges()
+	if not env_url.is_empty():
+		use_http_api(env_url)
+	else:
+		use_local_mock()
 
 
 func use_local_mock() -> void:
 	current_mode = Mode.LOCAL_MOCK
+	network_status = "mock"
+	last_latency_ms = 0
 	_adapter = LocalMockGatewayScript.new()
+	EventBus.network_status_changed.emit("MOCK", "mock", 0)
 
 
-func use_http_api(endpoint_url: String = "http://127.0.0.1:8000/api/v1") -> void:
+func use_http_api(url: String = "http://127.0.0.1:8000/api/v1", session_path: String = "user://http_session_v1.json") -> void:
 	current_mode = Mode.HTTP_FASTAPI
-	_adapter = HttpApiGatewayScript.new(endpoint_url)
+	endpoint_url = url
+	network_status = "connecting"
+	var http_gw := HttpApiGatewayScript.new(url, session_path)
+	http_gw.set_status_listener(_on_http_status_updated)
+	_adapter = http_gw
+	EventBus.network_status_changed.emit("ONLINE", "connecting", 0)
+
+
+func is_online_mode() -> bool:
+	return current_mode == Mode.HTTP_FASTAPI
+
+
+func get_adapter() -> RefCounted:
+	return _adapter
+
+
+func check_health() -> Dictionary:
+	return _finish(_adapter.check_health())
+
+
+func bind_platform_account(provider: String, platform_token: String) -> Dictionary:
+	if current_mode == Mode.HTTP_FASTAPI and _adapter.has_method("bind_platform_account"):
+		return _finish(_adapter.bind_platform_account(provider, platform_token))
+	return update_settings({"cloud_linked": true})
+
+
+func start_pvp_session(target_id: String, exploit_id: String) -> Dictionary:
+	if current_mode == Mode.HTTP_FASTAPI and _adapter.has_method("start_pvp_session"):
+		return _finish(_adapter.start_pvp_session(target_id, exploit_id))
+	return ApiEnvelopeScript.make_success(ApiEnvelopeScript.generate_request_id(), {"battle_id": "mock_btl", "recovered": false})
+
+
+func recover_pvp_session(battle_id: String) -> Dictionary:
+	if current_mode == Mode.HTTP_FASTAPI and _adapter.has_method("recover_pvp_session"):
+		return _finish(_adapter.recover_pvp_session(battle_id))
+	return ApiEnvelopeScript.make_error(ApiEnvelopeScript.generate_request_id(), "MOCK_MODE", "Сессии Redis активны только в онлайн-режиме.")
 
 
 func fetch_bootstrap_state() -> Dictionary:
@@ -147,6 +192,12 @@ func buy_pvp_exploit(exploit_id: String) -> Dictionary:
 
 func claim_spontaneous_ad_bonus() -> Dictionary:
 	return _finish(_adapter.claim_spontaneous_ad_bonus(ApiEnvelopeScript.make_request()))
+
+
+func _on_http_status_updated(state_name: String, latency_ms: int) -> void:
+	network_status = state_name
+	last_latency_ms = latency_ms
+	EventBus.network_status_changed.emit.call_deferred("ONLINE", state_name, latency_ms)
 
 
 func _finish(response: Dictionary) -> Dictionary:

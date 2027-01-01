@@ -1,120 +1,144 @@
+"""Роутер Кланов (до 20 чел.), Кланового ЦОД, долей дохода (<= 100%) и воркера сундуков Топ-3 (technical GDD 3.6)."""
+
+from __future__ import annotations
+
 from uuid import UUID
 
-from fastapi import APIRouter, Header
+from fastapi import APIRouter, Depends, Header, Request
 
+from app.core.idempotency import execute_idempotent
+from app.core.rate_limit import enforce_rate_limit
+from app.core.runtime import get_redis, get_repo
+from app.core.security import get_current_player_id
 from app.core.time_utils import utc_now_ts
+from app.db.redis_client import RedisGateway
+from app.db.repositories import StateRepository
 from app.schemas.clan import (
-    ClanMemberDTO,
     ClanMutationResponse,
-    ClanPoolChipDTO,
-    ClanRecommendationDTO,
     ClanStateDTO,
-    ClanWarStandingDTO,
     CreateClanRequest,
     JoinClanRequest,
+    MutateClanActionRequest,
     UpdateClanSharesRequest,
 )
 from app.schemas.common import ApiResponse, CurrencyBalances
+from app.schemas.monetization import EmptyPayloadRequest
+from app.services.clan_service import apply_clan_mutation, run_weekly_clan_war_settlement
+from app.services.leaderboard_service import sync_player_leaderboards
 
 router = APIRouter(prefix="/clans", tags=["clans"])
 
 
-def _build_stub_clan(in_clan: bool = True) -> ClanStateDTO:
-    now = utc_now_ts()
-    return ClanStateDTO(
-        in_clan=in_clan,
-        clan_id="clan_hesh" if in_clan else "",
-        clan_tag="HESH" if in_clan else "",
-        clan_name="RUSSIA" if in_clan else "",
-        player_role="leader",
-        war_rank=3,
-        war_ends_at_utc=now + 3 * 86400,
-        clan_dc_power=412000.0,
-        clan_income_per_min=64000000.0,
-        personal_weekly_pts=1240,
-        min_weekly_pts_for_chest=1000,
-        anti_abuse_chest_locked_this_week=False,
-        members=[
-            ClanMemberDTO(
-                player_id="cxvErZf4qtQ33aAMbbjuVb6dcp8s",
-                nickname="Asortini",
-                role="leader",
-                best_chip_class="CPU",
-                best_chip_name="ATLAS-C4",
-                best_chip_score=9580.0,
-                weekly_contribution=1240,
-                income_share_pct=35,
-            )
-        ],
-        pool_chips=[
-            ClanPoolChipDTO(
-                owner_nickname="Asortini",
-                chip_class="CPU",
-                model_name="ATLAS-C4",
-                compute_score=9580.0,
-                mounted_in_clan_dc=True,
-            )
-        ],
-        war_standings=[
-            ClanWarStandingDTO(
-                rank=3,
-                clan_tag="HESH",
-                clan_name="RUSSIA",
-                war_score=412000.0,
-                chest_tier="БРОНЗОВЫЙ СУНДУК ТОП-3",
-                is_player_clan=True,
-            )
-        ],
-        recommended=[
-            ClanRecommendationDTO(
-                clan_id="clan_nvda",
-                clan_tag="NVDA",
-                clan_name="APEX SILICON",
-                members_count=18,
-                min_chip_score=5000.0,
-                clan_dc_power=684000.0,
-                open_join=True,
-            )
-        ],
-    )
-
-
 @router.get("", response_model=ApiResponse[ClanStateDTO])
-async def get_clan_state_stub(
+async def get_clan_state_endpoint(
+    player_id: str = Depends(get_current_player_id),
+    repo: StateRepository = Depends(get_repo),
     x_request_id: UUID | None = Header(default=None, alias="X-Request-ID"),
 ) -> ApiResponse[ClanStateDTO]:
-    """Стаб получения Кланового ЦОД, состава до 20 чел., долей дохода и статуса Клановой войны."""
-    return ApiResponse.success(data=_build_stub_clan(True), request_id=x_request_id)
+    """Возвращает состояние Клана, пула Кланового ЦОД и таблицы еженедельной Клановой войны."""
+    async with repo.lock_player_state(player_id) as state:
+        dto = ClanStateDTO.model_validate(state["clan"])
+    return ApiResponse.success(data=dto, request_id=x_request_id)
 
 
 @router.post("/join", response_model=ApiResponse[ClanMutationResponse])
-async def join_clan_stub(body: JoinClanRequest) -> ApiResponse[ClanMutationResponse]:
-    """Стаб вступления в рекомендованный клан (с проверкой порога мощности чипов)."""
-    resp = ClanMutationResponse(
-        clan=_build_stub_clan(True),
-        currencies=CurrencyBalances(money=9660000000.0, crystals=251, tech_points=35),
-    )
-    return ApiResponse.success(data=resp, request_id=body.request_id)
+async def join_clan_endpoint(
+    body: JoinClanRequest,
+    player_id: str = Depends(get_current_player_id),
+    repo: StateRepository = Depends(get_repo),
+    redis: RedisGateway = Depends(get_redis),
+) -> ApiResponse[ClanMutationResponse]:
+    async def _run() -> ClanMutationResponse:
+        async with repo.lock_player_state(player_id) as state:
+            apply_clan_mutation(state, "join", body.payload.model_dump(), utc_now_ts())
+            await sync_player_leaderboards(redis, state)
+            return ClanMutationResponse(
+                clan=ClanStateDTO.model_validate(state["clan"]),
+                currencies=CurrencyBalances.model_validate(state["currencies"]),
+                profile=state["profile"],
+                economy=state["economy"],
+            )
+
+    return await execute_idempotent(redis, player_id, body.request_id, _run)
 
 
 @router.post("/create", response_model=ApiResponse[ClanMutationResponse])
-async def create_clan_stub(body: CreateClanRequest) -> ApiResponse[ClanMutationResponse]:
-    """Стаб создания нового клана."""
-    clan = _build_stub_clan(True)
-    clan.clan_tag = body.payload.clan_tag.upper()
-    clan.clan_name = body.payload.clan_name
-    resp = ClanMutationResponse(
-        clan=clan,
-        currencies=CurrencyBalances(money=9160000000.0, crystals=251, tech_points=35),
-    )
-    return ApiResponse.success(data=resp, request_id=body.request_id)
+async def create_clan_endpoint(
+    body: CreateClanRequest,
+    request: Request,
+    player_id: str = Depends(get_current_player_id),
+    repo: StateRepository = Depends(get_repo),
+    redis: RedisGateway = Depends(get_redis),
+) -> ApiResponse[ClanMutationResponse]:
+    await enforce_rate_limit(request, redis, "clan_create", subject=player_id, limit=5, window_sec=60)
+
+    async def _run() -> ClanMutationResponse:
+        async with repo.lock_player_state(player_id) as state:
+            apply_clan_mutation(state, "create", body.payload.model_dump(), utc_now_ts())
+            await sync_player_leaderboards(redis, state)
+            return ClanMutationResponse(
+                clan=ClanStateDTO.model_validate(state["clan"]),
+                currencies=CurrencyBalances.model_validate(state["currencies"]),
+                profile=state["profile"],
+                economy=state["economy"],
+            )
+
+    return await execute_idempotent(redis, player_id, body.request_id, _run)
 
 
 @router.post("/shares", response_model=ApiResponse[ClanMutationResponse])
-async def update_clan_shares_stub(body: UpdateClanSharesRequest) -> ApiResponse[ClanMutationResponse]:
-    """Стаб изменения процентного распределения дохода Кланового ЦОД (сумма <= 100%)."""
-    resp = ClanMutationResponse(
-        clan=_build_stub_clan(True),
-        currencies=CurrencyBalances(money=9660000000.0, crystals=251, tech_points=35),
-    )
-    return ApiResponse.success(data=resp, request_id=body.request_id)
+async def update_clan_shares_endpoint(
+    body: UpdateClanSharesRequest,
+    player_id: str = Depends(get_current_player_id),
+    repo: StateRepository = Depends(get_repo),
+    redis: RedisGateway = Depends(get_redis),
+) -> ApiResponse[ClanMutationResponse]:
+    async def _run() -> ClanMutationResponse:
+        async with repo.lock_player_state(player_id) as state:
+            apply_clan_mutation(state, "share", body.payload.model_dump(), utc_now_ts())
+            return ClanMutationResponse(
+                clan=ClanStateDTO.model_validate(state["clan"]),
+                currencies=CurrencyBalances.model_validate(state["currencies"]),
+                profile=state["profile"],
+                economy=state["economy"],
+            )
+
+    return await execute_idempotent(redis, player_id, body.request_id, _run)
+
+
+@router.post("/mutate", response_model=ApiResponse[ClanMutationResponse])
+async def mutate_clan_endpoint(
+    body: MutateClanActionRequest,
+    request: Request,
+    player_id: str = Depends(get_current_player_id),
+    repo: StateRepository = Depends(get_repo),
+    redis: RedisGateway = Depends(get_redis),
+) -> ApiResponse[ClanMutationResponse]:
+    """Единая идемпотентная точка всех действий экрана Кланов (leave/join/create/share/toggle_role/toggle_mount/sync_pool/claim_chest)."""
+    action = str(body.payload.get("action", ""))
+    if action == "create":
+        await enforce_rate_limit(request, redis, "clan_create", subject=player_id, limit=5, window_sec=60)
+
+    async def _run() -> ClanMutationResponse:
+        async with repo.lock_player_state(player_id) as state:
+            apply_clan_mutation(state, action, dict(body.payload), utc_now_ts())
+            await sync_player_leaderboards(redis, state)
+            return ClanMutationResponse(
+                clan=ClanStateDTO.model_validate(state["clan"]),
+                currencies=CurrencyBalances.model_validate(state["currencies"]),
+                profile=state["profile"],
+                economy=state["economy"],
+            )
+
+    return await execute_idempotent(redis, player_id, body.request_id, _run)
+
+
+@router.post("/weekly-war/settle", response_model=ApiResponse[dict[str, int]])
+async def settle_weekly_clan_war_endpoint(
+    body: EmptyPayloadRequest,
+    repo: StateRepository = Depends(get_repo),
+    redis: RedisGateway = Depends(get_redis),
+) -> ApiResponse[dict[str, int]]:
+    """Триггер еженедельного фонового воркера подведения итогов Клановой войны и выдачи сундуков Топ-3."""
+    summary = await run_weekly_clan_war_settlement(repo, redis)
+    return ApiResponse.success(data=summary, request_id=body.request_id)

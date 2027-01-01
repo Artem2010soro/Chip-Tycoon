@@ -5,6 +5,16 @@
 
 ## [Unreleased]
 
+## [0.1.0-dev.7] - 2027-01-01
+
+### Этап 5 — Авторитарный сервер (`server-side`) и сетевая синхронизация (`Epic 5`)
+- **DB:** Спроектированы модели SQLAlchemy 2.0 для PostgreSQL 16 (`players`, `player_wallets` с `SELECT ... FOR UPDATE` и `CHECK >= 0`, `economy_transactions`, `chip_blueprints` с `JSONB` и `GIN`-индексом, `player_world_states`, `clans`, `clan_members`, `clan_weekly_statuses`), настроена асинхронная конфигурация Alembic и начальная миграция `0001_initial_schema`, а также асинхронный адаптер `RedisGateway` (`idem:*` TTL 24ч, `pvp:battle:*` TTL 15м, `pvp:bucket:*` и 4 `Sorted Sets` `lb:*`) (`US-501`).
+- **API:** Реализовано ядро безопасности: гостевая JWT-авторизация (`HS256`, `/api/v1/auth/guest`), привязка Google Play Games / Apple Game Center (`/api/v1/auth/bind-platform`), дедупликация всех мутирующих запросов по `idem:{player_id}:{request_id}` в Redis и Rate Limiting с определением `real_ip` за доверенными прокси (`US-502`).
+- **Feat:** Реализованы и подключены к роутерам `/api/v1/*` все 8 авторитарных сервисов из `technical GDD.md` (`Auth & Profile`, `Chip Validator`, `Laboratory & UTC Research`, `Data Center & Lazy Idle Economy` без фоновых тиков, `PvP Hacking` с восстановлением сессии `battle_id` в течение 15 мин, `Clan & Weekly War Settlement Worker` с анти-абьюзом сундуков Топ-3, `Leaderboard Service` в Redis `ZSET` и `Monetization & S2S/IAP Anti-Fraud`) (`US-503`).
+- **Feat:** Реализован боевой клиентский транспорт `HttpJsonClient` + `HttpApiGateway` (`US-504`: `Accept-Encoding: gzip` + декомпрессия Gzip, хранение JWT-сессии, авто-ретраи при потере пакетов без смены `request_id`, неблокирующий фоновый `Thread`-синк дохода в `GameState` при сохранении 100% оффлайн-песочницы Конструктора чипов).
+- **UI/UX:** Добавлен живой индикатор сетевого статуса и задержки (`MOCK` / `● <мс>` / `⟳ СЕТЬ` / `✕ ОФФЛАЙН`) в `TopHud` и управление онлайн-синхронизацией / привязкой облачного ID в `SettingsModal`.
+- **Build/CI:** Добавлены серверный интеграционный пакет `test_stage5_backend.py` (`16/16` тестов `pytest`) и живой E2E smoke-тест `stage5_smoke_test.tscn` (`Godot 4.8 ↔ FastAPI/Uvicorn`), оба подключены в `.github/workflows/build-release.yml`.
+
 ## [0.1.0-dev.6] - 2027-01-01
 
 ### Этап 4 — Асинхронный PvP, Кланы, Задания и все 5 точек Rewarded Ads (`Epic 4`)

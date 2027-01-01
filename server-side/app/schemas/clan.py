@@ -110,6 +110,14 @@ class UpdateClanSharesRequest(BaseActionRequest):
     payload: UpdateClanSharesPayload
 
 
+class MutateClanActionRequest(BaseActionRequest):
+    """Универсальный идемпотентный запрос мутации клана из клиентского BackendGateway."""
+
+    payload: dict[str, object] = Field(default_factory=dict)
+
+
 class ClanMutationResponse(BaseModel):
     clan: ClanStateDTO
     currencies: CurrencyBalances
+    profile: dict[str, object] | None = None
+    economy: dict[str, object] | None = None

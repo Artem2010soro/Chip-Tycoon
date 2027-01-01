@@ -131,6 +131,10 @@ jobs:
 
       - name: Import Project & Run All Headless Smoke Tests
         run: |
+          python3 -m venv /tmp/ct-server-venv
+          /tmp/ct-server-venv/bin/pip install --quiet ./server-side"[dev]"
+          APP_ENV=test STORAGE_BACKEND=memory /tmp/ct-server-venv/bin/pytest server-side/tests -v
+
           godot --headless --path client --import
           godot --headless --path client res://src/tests/stage0_smoke_test.tscn
           godot --headless --path client res://src/tests/stage1_smoke_test.tscn
@@ -138,6 +142,16 @@ jobs:
           godot --headless --path client res://src/tests/stage2_smoke_test.tscn
           godot --headless --path client res://src/tests/stage3_smoke_test.tscn
           godot --headless --path client res://src/tests/stage4_smoke_test.tscn
+
+          APP_ENV=test STORAGE_BACKEND=memory /tmp/ct-server-venv/bin/uvicorn app.main:app --app-dir server-side --host 127.0.0.1 --port 18080 &
+          UVICORN_PID=$!
+          trap "kill ${UVICORN_PID} 2>/dev/null || true" EXIT
+          for _ in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:18080/health >/dev/null 2>&1 && break
+            sleep 0.3
+          done
+          CHIP_TYCOON_TEST_API_URL="http://127.0.0.1:18080/api/v1" godot --headless --path client res://src/tests/stage5_smoke_test.tscn
+          kill ${UVICORN_PID} 2>/dev/null || true
 
       - name: Stamp Version, Export Signed APK & Generate update-manifest.json
         id: export-apk

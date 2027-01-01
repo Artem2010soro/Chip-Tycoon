@@ -14,7 +14,7 @@ class ResearchSlotDTO(BaseModel):
     slot_index: int = Field(..., ge=1, le=6)
     unlocked: bool = True
     unlock_cost_crystals: int = Field(default=0, ge=0)
-    active_tech_id: str | None = None
+    active_tech_id: str = ""
     active_title: str = ""
     started_utc: int = 0
     ends_utc: int = 0
@@ -87,3 +87,9 @@ class LaboratoryMutationResponse(BaseModel):
 
     laboratory: LaboratoryStateDTO
     currencies: CurrencyBalances
+    chip_designer: dict[str, object] | None = None
+    datacenter: dict[str, object] | None = None
+    economy: dict[str, object] | None = None
+    market: dict[str, object] | None = None
+    profile: dict[str, object] | None = None
+    shop: dict[str, object] | None = None

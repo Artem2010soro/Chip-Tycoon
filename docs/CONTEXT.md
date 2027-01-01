@@ -29,16 +29,17 @@
 
 ---
 
-## 3. Текущее состояние проекта (январь 2027, `v0.1.0-dev.6`)
+## 3. Текущее состояние проекта (январь 2027, `v0.1.0-dev.7`)
 
-**Фаза: Epic 0 ✅ Completed · Epic 1 ✅ Completed · Epic 2 ✅ Completed · Epic 3 ✅ Completed · Epic 4 ✅ Completed · Epics 5–6 📝 Planned.**
+**Фаза: Epic 0 ✅ Completed · Epic 1 ✅ Completed · Epic 2 ✅ Completed · Epic 3 ✅ Completed · Epic 4 ✅ Completed · Epic 5 ✅ Completed · Epic 6 📝 Planned.**
 
 | Уже работает (wired в runtime) | Предстоит в следующих эпиках (stubs / planned) |
 |---|---|
-| Полный мета-цикл игры (`PvpCalculator` + серверное зеркало `pvp_simulator.py` с 3 векторами, эксплойтами и ELO; `ClanCalculator` с пулом Кланового ЦОД, ролями, долями дохода $\le 100\%$ и анти-абьюз защитой сундуков Топ-3; `RewardedAdsService` со всеми 5 точками рекламы GDD; визуальные скины корпусов чипов и стоек ЦОД; дейлики) | Реальные таблицы PostgreSQL (`JSONB`, `FOR UPDATE`), миграции Alembic, Redis `Sorted Sets` и TTL-сессии боёв, остальные серверные сервисы и переключение клиента на боевой `HttpApiGateway` (Epic 5) |
-| Core-математика и симуляция (`ChipCalculator` + `ThermalSolver` со 100% паритетом с `chip_validator.py`, `MarketCurve` 24ч + 14д тренд, `DatacenterCalculator` с боттлнеком `CPU → GPU/TPU`, системным троттлингом и защитой от банкротства, окно `AfkIncomeModal` `×2`, дерево `LabProgressionCalc`) | Финальная балансировка кривой `CPU → GPU → TPU`, полировка шейдеров/звука/вибро, боевые мобильные SDK (AdMob/Billing) и релиз `.aab` / `.ipa` `v1.0.0` (Epic 6) |
+| Авторитарный сервер `server-side/` (SQLAlchemy 2.0 PostgreSQL 16 `JSONB` + `FOR UPDATE`, миграция Alembic `0001_initial_schema`, `RedisGateway` для `idem:*`, `pvp:battle:*` TTL 15м и 4 `Sorted Sets` `lb:*`, JWT Auth + привязка Google/Apple, Rate Limiter, все 8 сервисов `technical GDD.md`) и боевой клиентский `HttpApiGateway` (Gzip, авто-ретраи по `request_id`, индикатор сети в `TopHud` / `SettingsModal`, неблокирующий фоновый `Thread`-синк) | Финальная балансировка кривой `CPU → GPU → TPU`, полировка шейдеров/звука/вибро, боевые мобильные SDK (AdMob/Billing) и релиз `.aab` / `.ipa` `v1.0.0` (Epic 6) |
+| Полный мета-цикл игры (`PvpCalculator` + серверное зеркало `pvp_simulator.py` с 3 векторами, эксплойтами и ELO; `ClanCalculator` с пулом Кланового ЦОД, ролями, долями дохода $\le 100\%$ и анти-абьюз защитой сундуков Топ-3; `RewardedAdsService` со всеми 5 точками рекламы GDD; визуальные скины корпусов чипов и стоек ЦОД; дейлики) | — |
+| Core-математика и симуляция (`ChipCalculator` + `ThermalSolver` со 100% паритетом с `chip_validator.py`, `MarketCurve` 24ч + 14д тренд, `DatacenterCalculator` с боттлнеком `CPU → GPU/TPU`, системным троттлингом и защитой от банкротства, окно `AfkIncomeModal` `×2`, дерево `LabProgressionCalc`) | — |
 | Интерактивный UI всех 6 игровых экранов и 6 сервисных модальных окон + внутриигровое самообновление `UpdateService` (`user://updates/`, `SHA-256`, Android `FileProvider` и автоудаление `.apk`) + CI-сборка APK в GitHub Releases | — |
-| Полный пакет серверных Pydantic v2 схем, сервисы `chip_validator.py` и `pvp_simulator.py` (`7/7` parity-тестов Python) и 6 headless smoke-тестов Godot 4.8 (`stage0`..`stage4`) | — |
+| Полный пакет автотестов: `16/16` серверных тестов `pytest` + 7 headless smoke-тестов Godot 4.8 (`stage0`..`stage5`, включая живой E2E `Godot 4.8 ↔ FastAPI/Uvicorn`) | — |
 
 Дорожная карта: [ROADMAP.md](ROADMAP.md) · Реестр задач: [stories/README.md](stories/README.md).  
 Репозиторий: https://github.com/Artem2010soro/Chip-Tycoon.git (ветка активной разработки: `dev`).
@@ -83,7 +84,7 @@
 3. ~~**Epic 2:** Полные интерактивные UI-прототипы всех 6 вкладок (ЦОД, Конструктор чипов, Лаборатория, Рынок, PvP, Кланы) + полный набор Pydantic-схем API (`/docs`)~~ ✅
 4. ~~**Epic 3:** Core-математика и локальный геймплей (`ChipCalculator`, `ThermalSolver`, `MarketCurve`, `DatacenterCalculator`, защита от банкротства, таймеры Лаборатории + зеркало `chip_validator.py` на Python)~~ ✅
 5. ~~**Epic 4:** Мета-цикл (PvP-взломы с эксплойтами, Клановый ЦОД и еженедельные войны с анти-абьюзом, Задания и 5 точек Rewarded Ads)~~ ✅
-6. **Epic 5:** Авторитарный сервер (миграции Alembic, транзакции PostgreSQL, Redis, все 8 сервисов `technical GDD.md`, переключение клиента на `HttpApiGateway`).
+6. ~~**Epic 5:** Авторитарный сервер (миграции Alembic, транзакции PostgreSQL, Redis, все 8 сервисов `technical GDD.md`, переключение клиента на `HttpApiGateway`)~~ ✅
 7. **Epic 6:** Балансировка прогрессии, полировка шейдеров/звука/вибрации, интеграция мобильных SDK, CI-сборка `.aab` / `.ipa` и релиз `1.0.0`.
 
 ---

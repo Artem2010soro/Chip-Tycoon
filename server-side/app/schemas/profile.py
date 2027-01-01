@@ -68,6 +68,7 @@ class ClientSettingsDTO(BaseModel):
     language: str = "RU"
     cloud_linked: bool = False
     community_reward_claimed: bool = False
+    update_channel: str = "dev"
 
 
 class GuestAuthRequest(BaseActionRequest):
@@ -97,6 +98,31 @@ class ProfileOverviewResponse(BaseModel):
     settings: ClientSettingsDTO
 
 
+class BindPlatformPayload(BaseModel):
+    """Параметры привязки Google Play Games или Apple Game Center к текущему аккаунту."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    provider: Literal["google", "apple"]
+    platform_token: str = Field(..., min_length=6, max_length=512)
+
+
+class BindPlatformRequest(BaseActionRequest):
+    """Идемпотентный запрос привязки платформенного аккаунта."""
+
+    payload: BindPlatformPayload
+
+
+class BindPlatformResponse(BaseModel):
+    """Подтверждение привязки облачного профиля и обновлённый JWT."""
+
+    access_token: str
+    provider: Literal["google", "apple"]
+    cloud_linked: bool = True
+    profile: PlayerProfileDTO
+    settings: ClientSettingsDTO
+
+
 class UpdateSettingsPatch(BaseModel):
     """Частичное обновление настроек игрока."""
 
@@ -112,6 +138,7 @@ class UpdateSettingsPatch(BaseModel):
     notify_clan: bool | None = None
     language: str | None = Field(default=None, max_length=8)
     cloud_linked: bool | None = None
+    update_channel: str | None = Field(default=None, max_length=16)
 
 
 class UpdateSettingsRequest(BaseActionRequest):
@@ -159,3 +186,4 @@ class LeaderboardResponseDTO(BaseModel):
     is_integer_score: bool = False
     entries: list[LeaderboardEntryDTO]
     player_entry: LeaderboardEntryDTO
+    shop: dict[str, object] | None = None

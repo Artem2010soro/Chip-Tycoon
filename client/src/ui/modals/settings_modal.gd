@@ -29,6 +29,7 @@ func _init() -> void:
 func _ready() -> void:
 	EventBus.settings_updated.connect(func(_s: Dictionary): refresh_view())
 	EventBus.update_state_changed.connect(func(_snap: Dictionary): _refresh_update_btn())
+	EventBus.network_status_changed.connect(func(_m: String, _st: String, _lat: int): refresh_view())
 	refresh_view()
 
 
@@ -72,9 +73,15 @@ func refresh_view() -> void:
 	_community_btn.text = "DISCORD\n✓ БОНУС ПОЛУЧЕН" if claimed else "DISCORD\n+10 💎 БОНУС"
 
 	var cloud_on := bool(s.get("cloud_linked", false))
-	_cloud_status_lbl.text = "● ПРОФИЛЬ СИНХРОНИЗИРОВАН" if cloud_on else "● RECOVERY OFF (LOCAL MOCK)"
-	_cloud_status_lbl.add_theme_color_override("font_color", UiPalette.ACCENT_EMERALD if cloud_on else UiPalette.TEXT_MUTED)
-	_cloud_btn.text = "АКТИВНО" if cloud_on else "ПОДКЛЮЧИТЬ"
+	if BackendGateway.is_online_mode():
+		var net_tag := "ONLINE %dмс" % BackendGateway.last_latency_ms if BackendGateway.network_status == "online" else BackendGateway.network_status.to_upper()
+		_cloud_status_lbl.text = "● FASTAPI %s%s" % [net_tag, " · GOOGLE/APPLE LINKED" if cloud_on else " · GUEST JWT"]
+		_cloud_status_lbl.add_theme_color_override("font_color", UiPalette.ACCENT_EMERALD if BackendGateway.network_status == "online" else UiPalette.ACCENT_AMBER)
+		_cloud_btn.text = "ПРИВЯЗАТЬ ID" if not cloud_on else "ЛОКАЛЬНЫЙ MOCK"
+	else:
+		_cloud_status_lbl.text = "● ПРОФИЛЬ СИНХРОНИЗИРОВАН" if cloud_on else "● RECOVERY OFF (LOCAL MOCK)"
+		_cloud_status_lbl.add_theme_color_override("font_color", UiPalette.ACCENT_EMERALD if cloud_on else UiPalette.TEXT_MUTED)
+		_cloud_btn.text = "ОНЛАЙН API"
 
 	_player_id_lbl.text = str(GameState.profile.get("player_id", "cxvErZf4qtQ33aAMbbjuVb6dcp8s"))
 	_refresh_update_btn()
@@ -210,8 +217,16 @@ func _build_settings_ui() -> void:
 	ThemeApplier.apply_button_styles(_cloud_btn, UiPalette.SURFACE_ELEVATED, UiPalette.BORDER_HOVER, UiPalette.TEXT_PRIMARY, 34, 2)
 	_cloud_btn.pressed.connect(func():
 		AudioHaptics.tap_feedback()
-		var cur := bool(GameState.settings.get("cloud_linked", false))
-		GameState.update_settings({"cloud_linked": not cur})
+		if not BackendGateway.is_online_mode():
+			var sw := GameState.switch_gateway_mode(true, BackendGateway.endpoint_url)
+			if not sw.get("ok", false):
+				var cur := bool(GameState.settings.get("cloud_linked", false))
+				GameState.update_settings({"cloud_linked": not cur})
+		elif not bool(GameState.settings.get("cloud_linked", false)):
+			GameState.bind_cloud_account("google")
+		else:
+			GameState.switch_gateway_mode(false)
+		refresh_view()
 	)
 	cloud_row.add_child(_cloud_btn)
 

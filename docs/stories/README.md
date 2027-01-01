@@ -2,7 +2,7 @@
 
 В данном реестре ведутся все пользовательские истории (**User Stories / US**), детализирующие шаги из [docs/ROADMAP.md](../ROADMAP.md). Каждая задача отслеживается с журналом статуса разработки (`Status Log`) и проверкой реального подключения в рантайме.
 
-### Срез статусов эпиков (аудит кода 2027-01-01, `v0.1.0-dev.6`)
+### Срез статусов эпиков (аудит кода 2027-01-01, `v0.1.0-dev.7`)
 
 | Эпик | Фаза ROADMAP | Статус | Вердикт аудита |
 |---|---|---|---|
@@ -11,7 +11,7 @@
 | [Epic 2](epic-2/epic-2-six-game-screens.md) | Фаза 2 | ✅ Completed | Полная интерактивная UI-вёрстка всех 6 экранов (`ЦОД`, `Чипы`, `Лаба`, `Рынок`, `PvP`, `Кланы`) + полный пакет Pydantic-схем и 6 роутеров FastAPI + `stage2_smoke_test.tscn` подключены |
 | [Epic 3](epic-3/epic-3-core-math-and-simulation.md) | Фаза 3 | ✅ Completed | `ChipCalculator` + `ThermalSolver` (100% паритет с `chip_validator.py`), `MarketCurve` 24ч, `DatacenterCalculator` (боттлнек CPU, системный троттлинг, защита от банкротства), `AfkIncomeModal` (`×2`) и `LabProgressionCalc` подключены |
 | [Epic 4](epic-4/epic-4-pvp-clans-and-monetization.md) | Фаза 4 | ✅ Completed | `PvpCalculator` + `pvp_simulator.py` (3 вектора, эксплойты, ELO), `ClanCalculator` (пул Кланового ЦОД, доли дохода $\le 100\%$, анти-абьюз Топ-3), `RewardedAdsService` (все 5 точек GDD), визуализация скинов и задания подключены |
-| [Epic 5](epic-5/epic-5-authoritative-backend.md) | Фаза 5 | 📝 Planned | PostgreSQL (`JSONB`, `FOR UPDATE`), Alembic, Redis, все 8 серверных сервисов и `HttpApiGateway` |
+| [Epic 5](epic-5/epic-5-authoritative-backend.md) | Фаза 5 | ✅ Completed | PostgreSQL 16 (`JSONB`, `FOR UPDATE`), Alembic, Redis (`idem:*`, `pvp:battle:*` TTL 15м, `lb:*` `ZSET`), все 8 серверных сервисов и боевой `HttpApiGateway` + `stage5_smoke_test.tscn` подключены |
 | [Epic 6](epic-6/epic-6-balance-polish-release.md) | Фаза 6 | 📝 Planned | Баланс кривой `CPU → GPU → TPU`, полировка шейдеров/звука, мобильные SDK и релиз `v1.0.0` |
 
 ---
@@ -58,9 +58,9 @@
 | **Шаг 4.1** | Тактические PvP-взломы (3 боевых вектора, эксплойты, ELO) | **US-401** | [Epic 4](epic-4/epic-4-pvp-clans-and-monetization.md) | ✅ | [us-401-tactical-pvp-hacking.md](epic-4/us-401-tactical-pvp-hacking.md) |
 | **Шаг 4.2** | Кланы до 20 чел., пул чипов Кланового ЦОД, доли дохода и анти-абьюз Топ-3 | **US-402** | [Epic 4](epic-4/epic-4-pvp-clans-and-monetization.md) | ✅ | [us-402-clans-and-weekly-wars.md](epic-4/us-402-clans-and-weekly-wars.md) |
 | **Шаг 4.3** | Косметические скины, задания и интеграция 5 точек Rewarded Ads | **US-403** | [Epic 4](epic-4/epic-4-pvp-clans-and-monetization.md) | ✅ | [us-403-monetization-skins-and-rewarded-ads.md](epic-4/us-403-monetization-skins-and-rewarded-ads.md) |
-| **Шаг 5.1** | Модели SQLAlchemy 2.0 (`JSONB`), миграции Alembic и неймспейсы Redis | **US-501** | [Epic 5](epic-5/epic-5-authoritative-backend.md) | 📝 | Создаётся при старте Epic 5 по [TEMPLATE.md](TEMPLATE.md) |
-| **Шаг 5.2** | Auth (Guest/Google/Apple JWT), идемпотентность `request_id` и `FOR UPDATE` | **US-502** | [Epic 5](epic-5/epic-5-authoritative-backend.md) | 📝 | Создаётся при старте Epic 5 по [TEMPLATE.md](TEMPLATE.md) |
-| **Шаг 5.3** | Реализация всех 8 серверных сервисов из `technical GDD.md` | **US-503** | [Epic 5](epic-5/epic-5-authoritative-backend.md) | 📝 | Создаётся при старте Epic 5 по [TEMPLATE.md](TEMPLATE.md) |
-| **Шаг 5.4** | Перевод клиента на боевой `HttpApiGateway` с ретраями и индикацией сети | **US-504** | [Epic 5](epic-5/epic-5-authoritative-backend.md) | 📝 | Создаётся при старте Epic 5 по [TEMPLATE.md](TEMPLATE.md) |
+| **Шаг 5.1** | Модели SQLAlchemy 2.0 (`JSONB`), миграции Alembic и неймспейсы Redis | **US-501** | [Epic 5](epic-5/epic-5-authoritative-backend.md) | ✅ | [us-501-postgres-alembic-and-redis.md](epic-5/us-501-postgres-alembic-and-redis.md) |
+| **Шаг 5.2** | Auth (Guest/Google/Apple JWT), идемпотентность `request_id` и `FOR UPDATE` | **US-502** | [Epic 5](epic-5/epic-5-authoritative-backend.md) | ✅ | [us-502-auth-jwt-idempotency-and-ratelimit.md](epic-5/us-502-auth-jwt-idempotency-and-ratelimit.md) |
+| **Шаг 5.3** | Реализация всех 8 серверных сервисов из `technical GDD.md` | **US-503** | [Epic 5](epic-5/epic-5-authoritative-backend.md) | ✅ | [us-503-eight-authoritative-services.md](epic-5/us-503-eight-authoritative-services.md) |
+| **Шаг 5.4** | Перевод клиента на боевой `HttpApiGateway` с ретраями и индикацией сети | **US-504** | [Epic 5](epic-5/epic-5-authoritative-backend.md) | ✅ | [us-504-client-http-api-gateway.md](epic-5/us-504-client-http-api-gateway.md) |
 | **Шаг 6.1** | Математическая балансировка `CPU → GPU → TPU` и полировка шейдеров/звука | **US-601** | [Epic 6](epic-6/epic-6-balance-polish-release.md) | 📝 | Создаётся при старте Epic 6 по [TEMPLATE.md](TEMPLATE.md) |
 | **Шаг 6.2** | Мобильные SDK, OFL-шрифты, аудит FPS/трафика и релиз `v1.0.0` (`.aab`/`.ipa`) | **US-602** | [Epic 6](epic-6/epic-6-balance-polish-release.md) | 📝 | Создаётся при старте Epic 6 по [TEMPLATE.md](TEMPLATE.md) |

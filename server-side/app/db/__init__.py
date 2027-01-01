@@ -1,1 +1,1 @@
-"""PostgreSQL (SQLAlchemy 2.0) models and Redis client adapters."""
+"""Пакет слоя хранения данных (PostgreSQL 16 SQLAlchemy 2.0 + Redis 7)."""
